@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEW ERA 💙</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--blue:#0866ff;--ink:#17213a;--muted:#71809a;--bg:#f2f6ff;--line:#dce5f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,sans-serif}
+header{background:var(--blue);color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+.logo{font-size:25px;font-weight:900}main{max-width:720px;margin:auto;padding:14px}
+.card{background:#fff;padding:16px;border-radius:16px;margin:14px 0;box-shadow:0 3px 12px #dce5f5}
+button{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:11px 14px;font-weight:bold;cursor:pointer}
+button.secondary{background:#edf3ff;color:var(--blue)}button.danger{background:#ffe8e8;color:#a30000}
+button:disabled{opacity:.5}input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;font:inherit}
+textarea{resize:vertical}.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+nav{display:flex;gap:6px;overflow:auto;background:#fff;padding:9px;border-radius:13px;position:sticky;top:60px;z-index:4}
+nav button{white-space:nowrap;flex:1;padding:10px 8px}.avatar{width:62px;height:62px;border-radius:50%;object-fit:cover;background:#edf3ff}
+.small-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#edf3ff}
+.profileline{display:flex;align-items:center;gap:12px}.post{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.postimg{width:100%;max-height:520px;object-fit:contain;border-radius:12px;background:var(--bg);margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
+.posthead{display:flex;align-items:center;gap:9px;font-weight:bold}.actions{display:flex;gap:8px;margin-top:10px}.actions button{flex:1}
+#notice{padding:10px;border-radius:9px;margin:8px 0}#notice:empty{display:none}.error{background:#ffe8e8;color:#a30000}.success{background:#e4f8eb;color:#126b36}
+.person{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.person:last-child{border:0}
+.message{padding:9px 12px;border-radius:12px;margin:6px 0;max-width:85%;background:#edf3ff}.mine{margin-left:auto;background:#dceaff}
+small{color:var(--muted)}.pill{background:#edf3ff;color:var(--blue);padding:4px 8px;border-radius:20px;font-size:12px}
+</style>
+</head>
+<body>
+<header><div class="logo">NEW ERA 💙</div><button id="logoutBtn" class="hidden" onclick="logout()">Log out</button></header>
+<main>
+<div id="notice"></div>
+<section id="auth" class="card">
+<h2>Welcome to NEW ERA 🌍</h2><p class="muted">A new world. A new connection.</p>
+<div id="signupFields"><input id="fullName" placeholder="Full name"><input id="username" placeholder="Choose username"></div>
+<input id="email" type="email" placeholder="Email address"><input id="password" type="password" placeholder="Password (at least 6 characters)">
+<div class="row"><button onclick="signup()">Sign up</button><button class="secondary" onclick="login()">Log in</button></div>
+<p class="muted">If email confirmation is enabled, confirm your email before logging in.</p>
+</section>
+<section id="app" class="hidden">
+<nav>
+<button onclick="showTab('home')">🏠 Feed</button><button onclick="showTab('create')">✏️ Create</button><button onclick="showTab('profile')">👤 Profile</button><button onclick="showTab('people')">🔎 People</button><button onclick="showTab('inbox')">💬 Messages</button><button onclick="showTab('alerts')">🔔 Alerts</button>
+</nav>
+<section id="home" class="tab card"><h2>🌍 Community Feed</h2><div id="feed">Loading posts...</div></section>
+<section id="create" class="tab card hidden"><h2>Create a post</h2><textarea id="postText" rows="3" maxlength="2000" placeholder="Share something with the world..."></textarea><label><b>📷 Choose a photo</b></label><input id="postPhoto" type="file" accept="image/*"><p class="muted">Text, photo, or both. Maximum photo size: 5 MB.</p><button id="publishBtn" onclick="publishPost()">Publish Post</button></section>
+<section id="profile" class="tab card hidden">
+<h2>My Profile</h2><div class="profileline"><img id="avatarPreview" class="avatar" alt="Profile picture"><div><b id="myName">Member</b><div id="myHandle" class="muted"></div></div></div>
+<label>Change profile picture</label><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload picture</button>
+<textarea id="bio" rows="2" maxlength="300" placeholder="Write something about yourself"></textarea><button onclick="saveBio()">Save profile</button>
+<div class="row"><div><b id="followerCount">0</b><small> Followers</small></div><div><b id="followingCount">0</b><small> Following</small></div></div>
+<h3>📸 My Photo Gallery</h3><div id="myGallery" class="grid"></div>
+</section>
+<section id="people" class="tab card hidden"><h2>Find people</h2><input id="searchPeople" placeholder="Search usernames or names" oninput="searchPeople()"><div id="peopleResults"></div></section>
+<section id="inbox" class="tab card hidden"><h2>💬 Messages</h2><p class="muted">Choose a person from Find people, then tap Message.</p><div id="chatTarget"></div><div id="chatMessages"></div><textarea id="messageText" rows="2" placeholder="Write a message..."></textarea><button onclick="sendMessage()">Send</button></section>
+<section id="alerts" class="tab card hidden"><h2>🔔 Notifications</h2><div id="notifications"></div></section>
+</section>
+</main>
+<script>
+const SUPABASE_URL="https://cqzirphqkxifrixweohh.supabase.co";
+const SUPABASE_KEY="sb_publishable_Vh0q0ZJ2xe6XVcwx4GTv7g_0rI7--F2";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null, chatUser=null;
+const $=id=>document.getElementById(id);
+function note(t,type="success"){$("notice").textContent=t;$("notice").className=type}
+function showTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$(id).classList.remove("hidden");if(id==="home")loadPosts();if(id==="profile")loadMyProfile();if(id==="alerts")loadNotifications()}
+function showApp(user){currentUser=user;$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("myName").textContent=user.user_metadata.full_name||"Member";$("myHandle").textContent="@"+(user.user_metadata.username||"member");showTab("home");loadMyProfile()}
+function showAuth(){$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("logoutBtn").classList.add("hidden");currentUser=null}
+async function signup(){let name=$("fullName").value.trim(),username=$("username").value.trim().toLowerCase(),email=$("email").value.trim(),password=$("password").value;if(!name||!username||!email||password.length<6)return note("Enter your name, username, email and a password of at least 6 characters.","error");if(!/^[a-z0-9_]{3,20}$/.test(username))return note("Username must be 3–20 letters, numbers or underscores.","error");let {data,error}=await db.auth.signUp({email,password,options:{data:{username,full_name:name}}});if(error)return note(error.message,"error");note(data.session?"Account created! Welcome to NEW ERA 💙":"Account created! Check your email to confirm, then log in.")}
+async function login(){let {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)note(error.message,"error")}
+async function logout(){let {error}=await db.auth.signOut();if(error)note(error.message,"error")}
+function safeImage(url,alt="Photo"){let img=document.createElement("img");img.src=url;img.alt=alt;img.loading="lazy";return img}
+async function loadMyProfile(){if(!currentUser)return;let {data:p}=await db.from("profiles").select("bio,avatar_url,username,full_name").eq("id",currentUser.id).maybeSingle();$("bio").value=p?.bio||"";if(p?.avatar_url)$("avatarPreview").src=p.avatar_url;$("followerCount").textContent=await countFollows("following_id",currentUser.id);$("followingCount").textContent=await countFollows("follower_id",currentUser.id);let {data:photos}=await db.from("posts").select("image_url").eq("user_id",currentUser.id).not("image_url","is",null).order("created_at",{ascending:false});$("myGallery").replaceChildren();(photos||[]).forEach(p=>$("myGallery").append(safeImage(p.image_url,"Gallery photo")))}
+async function countFollows(field,id){let {count,error}=await db.from("follows").select("*",{count:"exact",head:true}).eq(field,id);return error?0:(count||0)}
+async function uploadFile(bucket,file){if(!file||!file.type.startsWith("image/"))throw Error("Choose an image file.");if(file.size>5*1024*1024)throw Error("Choose an image smaller than 5 MB.");let path=currentUser.id+"/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");let {error}=await db.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type});if(error)throw error;return db.storage.from(bucket).getPublicUrl(path).data.publicUrl}
+async function uploadAvatar(){try{let url=await uploadFile("avatars",$("avatarFile").files[0]);let {error}=await db.from("profiles").update({avatar_url:url}).eq("id",currentUser.id);if(error)throw error;$("avatarPreview").src=url;$("avatarFile").value="";note("Profile picture updated! 💙")}catch(e){note(e.message,"error")}}
+async function saveBio(){let {error}=await db.from("profiles").update({bio:$("bio").value.trim()}).eq("id",currentUser.id);note(error?error.message:"Profile updated! 💙",error?"error":"success")}
+async function publishPost(){let content=$("postText").value.trim(),file=$("postPhoto").files[0];if(!content&&!file)return note("Write something or choose a photo first.","error");$("publishBtn").disabled=true;try{let image_url=file?await uploadFile("post-images",file):null;let {error}=await db.from("posts").insert({user_id:currentUser.id,content,image_url});if(error)throw error;$("postText").value="";$("postPhoto").value="";note("Your post is online! 💙");showTab("home")}catch(e){note(e.message,"error")}finally{$("publishBtn").disabled=false}}
+async function loadPosts(){let {data:posts,error}=await db.from("posts").select("id,user_id,content,image_url,created_at").order("created_at",{ascending:false}).limit(50);if(error)return $("feed").textContent=error.message;if(!posts?.length)return $("feed").textContent="No posts yet. Be the first to share!";let ids=[...new Set(posts.map(p=>p.user_id))];let [{data:profiles},{data:likes},{data:comments}]=await Promise.all([db.from("profiles").select("id,username,full_name,avatar_url").in("id",ids),db.from("likes").select("post_id,user_id").in("post_id",posts.map(p=>p.id)),db.from("comments").select("post_id").in("post_id",posts.map(p=>p.id))]);$("feed").replaceChildren();for(let post of posts){let p=(profiles||[]).find(x=>x.id===post.user_id),pl=(likes||[]).filter(x=>x.post_id===post.id),liked=pl.some(x=>x.user_id===currentUser.id),card=document.createElement("article");card.className="card";let head=document.createElement("div");head.className="posthead";head.textContent=(p?.full_name||p?.username||"NEW ERA Member")+" @"+(p?.username||"member");card.append(head);if(post.content){let body=document.createElement("p");body.className="post";body.textContent=post.content;card.append(body)}if(post.image_url)card.append(safeImage(post.image_url,"Post photo"));let date=document.createElement("small");date.textContent=new Date(post.created_at).toLocaleString();card.append(date);let actions=document.createElement("div");actions.className="actions";let like=document.createElement("button");like.className="secondary";like.textContent=(liked?"♥ Liked":"♡ Like")+" ("+pl.length+")";like.onclick=()=>toggleLike(post.id,liked);let comment=document.createElement("button");comment.className="secondary";comment.textContent="Comment ("+(comments||[]).filter(x=>x.post_id===post.id).length+")";comment.onclick=()=>addComment(post.id);actions.append(like,comment);if(post.user_id===currentUser.id){let del=document.createElement("button");del.className="danger";del.textContent="Delete";del.onclick=()=>deletePost(post.id);actions.append(del)}card.append(actions);$("feed").append(card)}}
+async function toggleLike(postId,liked){let result=liked?await db.from("likes").delete().eq("post_id",postId).eq("user_id",currentUser.id):await db.from("likes").insert({post_id:postId,user_id:currentUser.id});if(result.error)note(result.error.message,"error");else loadPosts()}
+async function addComment(postId){let content=prompt("Write your comment:");if(!content?.trim())return;let {error}=await db.from("comments").insert({post_id:postId,user_id:currentUser.id,content:content.trim()});if(error)note(error.message,"error");else{note("Comment added!");loadPosts()}}
+async function deletePost(id){if(!confirm("Delete this post?"))return;let {error}=await db.from("posts").delete().eq("id",id).eq("user_id",currentUser.id);if(error)note(error.message,"error");else{note("Post deleted.");loadPosts();loadMyProfile()}}
+async function searchPeople(){let q=$("searchPeople").value.trim();if(q.length<2){$("peopleResults").textContent="Type at least 2 characters.";return}let {data,error}=await db.from("profiles").select("id,username,full_name,avatar_url").or("username.ilike.%"+q+"%,full_name.ilike.%"+q+"%").limit(20);if(error)return $("peopleResults").textContent=error.message;$("peopleResults").replaceChildren();for(let p of data||[]){if(p.id===currentUser.id)continue;let row=document.createElement("div");row.className="person";row.append(safeImage(p.avatar_url||"","Profile"));let label=document.createElement("span");label.textContent=(p.full_name||"Member")+" @"+(p.username||"");row.append(label);let follow=document.createElement("button");follow.textContent="Follow";follow.onclick=()=>followUser(p.id);let msg=document.createElement("button");msg.className="secondary";msg.textContent="Message";msg.onclick=()=>openChat(p);row.append(follow,msg);$("peopleResults").append(row)}}
+async function followUser(id){let {error}=await db.from("follows").insert({follower_id:currentUser.id,following_id:id});if(error)note(error.code==="23505"?"Already following this person.":error.message,"error");else{await db.from("notifications").insert({recipient_id:id,actor_id:currentUser.id,type:"follow",message:"started following you"});note("You're now following this person! 💙");searchPeople();loadMyProfile()}}
+async function loadNotifications(){let {data,error}=await db.from("notifications").select("id,actor_id,type,message,created_at,read").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(50);if(error)return $("notifications").textContent=error.message;$("notifications").replaceChildren();if(!data?.length)return $("notifications").textContent="No notifications yet.";data.forEach(n=>{let d=document.createElement("div");d.className="person";d.textContent=n.message+" · "+new Date(n.created_at).toLocaleString();$("notifications").append(d)})}
+function openChat(p){chatUser=p;showTab("inbox");$("chatTarget").textContent="Chatting with "+(p.full_name||p.username||"member");loadMessages()}
+async function loadMessages(){if(!chatUser)return;let {data,error}=await db.from("messages").select("id,sender_id,receiver_id,content,created_at").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+chatUser.id+"),and(sender_id.eq."+chatUser.id+",receiver_id.eq."+currentUser.id+")").order("created_at");if(error)return $("chatMessages").textContent=error.message;$("chatMessages").replaceChildren();(data||[]).forEach(m=>{let d=document.createElement("div");d.className="message "+(m.sender_id===currentUser.id?"mine":"");d.textContent=m.content;$("chatMessages").append(d)})}
+async function sendMessage(){if(!chatUser)return note("Choose someone to message from Find people.","error");let content=$("messageText").value.trim();if(!content)return;let {error}=await db.from("messages").insert({sender_id:currentUser.id,receiver_id:chatUser.id,content});if(error)note(error.message,"error");else{$("messageText").value="";loadMessages()}}
+db.auth.onAuthStateChange((event,session)=>{if(session?.user)showApp(session.user);else showAuth()});
+db.auth.getSession().then(({data,error})=>{if(error)note(error.message,"error");else if(data.session)showApp(data.session.user);else showAuth()});
+</script>
+</body></html>
