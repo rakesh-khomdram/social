@@ -1,49 +1,237 @@
-
-
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
 <title>NEW ERA</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
-
 *{box-sizing:border-box}
-
 body{margin:0;background:#f2f6ff;color:#17213a;font-family:Arial,sans-serif}
-
 header{background:#0866ff;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center}
-
 .logo{font-size:27px;font-weight:900}
-
 button{background:#0866ff;color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:bold;cursor:pointer}
-
 button:disabled{opacity:.5}
-
 input,textarea{width:100%;padding:13px;border:1px solid #dce5f5;border-radius:10px;margin:7px 0;font:inherit}
-
 main{max-width:550px;margin:auto;padding:15px}
-
 .card{background:white;padding:17px;border-radius:16px;margin-bottom:16px;box-shadow:0 3px 12px #dce5f5}
-
 h2,h3{margin-top:5px}
-
 .muted{color:#75819a;font-size:13px}
-
 .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
-
 .row button{flex:1}
-
 .hidden{display:none!important}
-
 .post{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
-
 .posthead{font-weight:bold;margin-bottom:10px}
+.actions{display:flex;gap:10px;margin-top:13px}
+.actions button{background:#edf3ff;color:#0866ff}
+#message{padding:10px;border-radius:9px;margin-bottom:12px}
+#message:empty{display:none}
+.error{background:#ffe8e8;color:#a30000}
+.success{background:#e4f8eb;color:#126b36}
+nav{display:flex;justify-content:space-around;background:white;padding:14px;position:sticky;top:0;z-index:2}
+nav a{color:#0866ff;text-decoration:none;font-weight:bold}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">NEW ERA 💙</div>
+ <button id="logout" class="hidden" onclick="logout()">Log out</button>
+</header>
+<main>
+ <div id="message"></div>
+ <section id="auth" class="card">
+  <h2>Welcome to NEW ERA 🌍</h2>
+  <p class="muted">A new world. A new connection.</p>
+  <div id="signupFields">
+   <h3>Create your account</h3>
+   <input id="fullName" placeholder="Your full name">
+   <input id="username" placeholder="Choose a username">
+  </div>
+  <input id="email" type="email" placeholder="Email address">
+  <input id="password" type="password" placeholder="Password (at least 6 characters)">
+  <div class="row">
+   <button id="signupBtn" onclick="signup()">Sign up</button>
+   <button onclick="login()">Log in</button>
+  </div>
+  <p class="muted">New member? Enter your name and username, then tap Sign up.</p>
+ </section>
+ <section id="app" class="hidden">
+  <nav>
+   <a href="#home">🏠 Home</a>
+   <a href="#create">✏️ Create</a>
+   <a href="#profile">👤 Profile</a>
+  </nav>
+  <section class="card" id="profile">
+   <h2 id="welcome">Welcome!</h2>
+   <p class="muted" id="myUsername"></p>
+   <textarea id="bio" rows="2" placeholder="Write something about yourself"></textarea>
+   <button onclick="saveBio()">Save profile</button>
+  </section>
+  <section class="card" id="create">
+   <h3>What's happening?</h3>
+   <textarea id="postText" rows="3" maxlength="2000" placeholder="Share something with the world..."></textarea>
+   <button onclick="publishPost()">Publish Post</button>
+  </section>
+  <section id="home">
+   <h2>🌍 Community Feed</h2>
+   <div id="feed">Loading posts...</div>
+  </section>
+ </section>
+</main>
+<footer style="text-align:center;padding:25px;color:#75819a">
+ © 2026 NEW ERA. A new beginning. 💙
+</footer>
+<script>
+const SUPABASE_URL = "https://cqzirphqkxifrixweohh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Vh0q0ZJ2xe6XVcwx4GTv7g_0rI7--F2";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser = null;
+
+function message(text,type="success"){
+ const box=document.getElementById("message");
+ box.textContent=text;
+ box.className=type;
+}
+async function signup(){
+ const name=document.getElementById("fullName").value.trim();
+ const username=document.getElementById("username").value.trim().toLowerCase();
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!name||!username||!email||password.length<6){
+  message("Enter your name, username, email and a password of at least 6 characters.","error");
+  return;
+ }
+ if(!/^[a-z0-9_]{3,20}$/.test(username)){
+  message("Username must be 3-20 characters: letters, numbers or underscores.","error");
+  return;
+ }
+ const {data,error}=await db.auth.signUp({
+  email,password,
+  options:{data:{username,full_name:name}}
+ });
+ if(error){message(error.message,"error");return;}
+ if(data.session){
+  message("Account created! Welcome to NEW ERA 💙");
+ }else{
+  message("Account created! Check your email and confirm your address, then log in.");
+ }
+}
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error)message(error.message,"error");
+}
+async function logout(){
+ const {error}=await db.auth.signOut();
+ if(error)message(error.message,"error");
+}
+function showApp(user){
+ currentUser=user;
+ document.getElementById("auth").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ document.getElementById("logout").classList.remove("hidden");
+ document.getElementById("welcome").textContent="Welcome, "+(user.user_metadata.full_name||"Member")+"! 💙";
+ document.getElementById("myUsername").textContent="@"+(user.user_metadata.username||"member");
+ loadProfile();
+ loadPosts();
+}
+function showAuth(){
+ currentUser=null;
+ document.getElementById("auth").classList.remove("hidden");
+ document.getElementById("app").classList.add("hidden");
+ document.getElementById("logout").classList.add("hidden");
+}
+async function loadProfile(){
+ const {data,error}=await db.from("profiles").select("bio").eq("id",currentUser.id).maybeSingle();
+ if(error){message(error.message,"error");return;}
+ if(data)document.getElementById("bio").value=data.bio||"";
+}
+async function saveBio(){
+ const bio=document.getElementById("bio").value.trim();
+ const {error}=await db.from("profiles").update({bio}).eq("id",currentUser.id);
+ if(error)message(error.message,"error");
+ else message("Profile updated! 💙");
+}
+async function publishPost(){
+ const input=document.getElementById("postText");
+ const content=input.value.trim();
+ if(!content){message("Write something first!","error");return;}
+ const {error}=await db.from("posts").insert({user_id:currentUser.id,content});
+ if(error){message(error.message,"error");return;}
+ input.value="";
+ message("Your post is now online! 💙");
+ loadPosts();
+}
+async function loadPosts(){
+ const feed=document.getElementById("feed");
+ feed.textContent="Loading posts...";
+ const {data:posts,error}=await db.from("posts").select("id,user_id,content,created_at").order("created_at",{ascending:false}).limit(50);
+ if(error){feed.textContent=error.message;return;}
+ if(!posts.length){feed.textContent="No posts yet. Be the first to share!";return;}
+ const ids=[...new Set(posts.map(p=>p.user_id))];
+ const {data:profiles, error:profileError}=await db.from("profiles").select("id,username,full_name").in("id",ids);
+ if(profileError){feed.textContent=profileError.message;return;}
+ const {data:likes,error:likesError}=await db.from("likes").select("post_id,user_id").in("post_id",posts.map(p=>p.id));
+ if(likesError){feed.textContent=likesError.message;return;}
+ const {data:comments,error:commentsError}=await db.from("comments").select("post_id").in("post_id",posts.map(p=>p.id));
+ if(commentsError){feed.textContent=commentsError.message;return;}
+ feed.replaceChildren();
+ posts.forEach(post=>{
+  const profile=(profiles||[]).find(p=>p.id===post.user_id);
+  const postLikes=(likes||[]).filter(l=>l.post_id===post.id);
+  const liked=postLikes.some(l=>l.user_id===currentUser.id);
+  const count=(comments||[]).filter(c=>c.post_id===post.id).length;
+  const card=document.createElement("article");
+  card.className="card";
+  const head=document.createElement("div");
+  head.className="posthead";
+  head.textContent="👤 "+(profile?.full_name||profile?.username||"NEW ERA Member")+(profile?.username?" @"+profile.username:"");
+  const body=document.createElement("p");
+  body.className="post";
+  body.textContent=post.content;
+  const date=document.createElement("p");
+  date.className="muted";
+  date.textContent=new Date(post.created_at).toLocaleString();
+  const actions=document.createElement("div");
+  actions.className="actions";
+  const like=document.createElement("button");
+  like.textContent=(liked?"♥ Liked":"♡ Like")+" ("+postLikes.length+")";
+  like.onclick=()=>toggleLike(post.id,liked);
+  const comment=document.createElement("button");
+  comment.textContent="Comment ("+count+")";
+  comment.onclick=()=>addComment(post.id);
+  actions.append(like,comment);
+  card.append(head,body,date,actions);
+  feed.append(card);
+ });
+}
+async function toggleLike(postId,liked){
+ let result;
+ if(liked){
+  result=await db.from("likes").delete().eq("post_id",postId).eq("user_id",currentUser.id);
+ }else{
+  result=await db.from("likes").insert({post_id:postId,user_id:currentUser.id});
+ }
+ if(result.error)message(result.error.message,"error");
+ else loadPosts();
+}
+async function addComment(postId){
+ const content=prompt("Write your comment:");
+ if(!content||!content.trim())return;
+ const {error}=await db.from("comments").insert({post_id:postId,user_id:currentUser.id,content:content.trim()});
+ if(error)message(error.message,"error");
+ else{message("Comment added!");loadPosts();}
+}
+db.auth.onAuthStateChange((event,session)=>{
+ if(session?.user)showApp(session.user);
+ else showAuth();
+});
+db.auth.getSession().then(({data,error})=>{
+ if(error){message(error.message,"error");return;}
+ if(data.session)showApp(data.session.user);
+ else showAuth();
+});
+</script>
+</body>
+</html>
