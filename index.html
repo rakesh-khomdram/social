@@ -30,6 +30,10 @@ h2,h3{margin-top:5px}
 .success{background:#e4f8eb;color:#126b36}
 nav{display:flex;justify-content:space-around;background:white;padding:14px;position:sticky;top:0;z-index:2}
 nav a{color:#0866ff;text-decoration:none;font-weight:bold}
+.avatar{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#e7efff;border:2px solid #dce5f5;vertical-align:middle}
+.small-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#e7efff;border:1px solid #dce5f5;vertical-align:middle;margin-right:8px}
+.profile-line{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+input[type=file]{background:#f7f9ff}
 </style>
 </head>
 <body>
@@ -64,6 +68,14 @@ nav a{color:#0866ff;text-decoration:none;font-weight:bold}
   <section class="card" id="profile">
    <h2 id="welcome">Welcome!</h2>
    <p class="muted" id="myUsername"></p>
+   <div class="profile-line">
+    <img id="avatarPreview" class="avatar" alt="Your profile picture" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
+    <div style="flex:1">
+     <label for="avatarFile"><strong>Choose a profile picture</strong></label>
+     <input id="avatarFile" type="file" accept="image/*">
+     <button onclick="uploadAvatar()">Upload picture</button>
+    </div>
+   </div>
    <textarea id="bio" rows="2" placeholder="Write something about yourself"></textarea>
    <button onclick="saveBio()">Save profile</button>
   </section>
@@ -86,7 +98,6 @@ const SUPABASE_URL = "https://cqzirphqkxifrixweohh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Vh0q0ZJ2xe6XVcwx4GTv7g_0rI7--F2";
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser = null;
-
 function message(text,type="success"){
  const box=document.getElementById("message");
  box.textContent=text;
@@ -105,16 +116,10 @@ async function signup(){
   message("Username must be 3-20 characters: letters, numbers or underscores.","error");
   return;
  }
- const {data,error}=await db.auth.signUp({
-  email,password,
-  options:{data:{username,full_name:name}}
- });
+ const {data,error}=await db.auth.signUp({email,password,options:{data:{username,full_name:name}}});
  if(error){message(error.message,"error");return;}
- if(data.session){
-  message("Account created! Welcome to NEW ERA 💙");
- }else{
-  message("Account created! Check your email and confirm your address, then log in.");
- }
+ if(data.session){message("Account created! Welcome to NEW ERA 💙");}
+ else{message("Account created! Check your email and confirm your address, then log in.");}
 }
 async function login(){
  const email=document.getElementById("email").value.trim();
@@ -143,9 +148,28 @@ function showAuth(){
  document.getElementById("logout").classList.add("hidden");
 }
 async function loadProfile(){
- const {data,error}=await db.from("profiles").select("bio").eq("id",currentUser.id).maybeSingle();
+ const {data,error}=await db.from("profiles").select("bio,avatar_url").eq("id",currentUser.id).maybeSingle();
  if(error){message(error.message,"error");return;}
- if(data)document.getElementById("bio").value=data.bio||"";
+ document.getElementById("bio").value=data?.bio||"";
+ if(data?.avatar_url)document.getElementById("avatarPreview").src=data.avatar_url;
+}
+async function uploadAvatar(){
+ const file=document.getElementById("avatarFile").files[0];
+ if(!file){message("Please choose a picture first.","error");return;}
+ if(!file.type.startsWith("image/")){message("Please choose an image file.","error");return;}
+ if(file.size>5*1024*1024){message("Please choose an image smaller than 5 MB.","error");return;}
+ const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ const path=currentUser.id+"/"+Date.now()+"-"+safeName;
+ message("Uploading your picture...");
+ const {error:uploadError}=await db.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type});
+ if(uploadError){message(uploadError.message,"error");return;}
+ const {data:{publicUrl}}=db.storage.from("avatars").getPublicUrl(path);
+ const {error:updateError}=await db.from("profiles").update({avatar_url:publicUrl}).eq("id",currentUser.id);
+ if(updateError){message(updateError.message,"error");return;}
+ document.getElementById("avatarPreview").src=publicUrl;
+ document.getElementById("avatarFile").value="";
+ message("Profile picture updated! 💙");
+ loadPosts();
 }
 async function saveBio(){
  const bio=document.getElementById("bio").value.trim();
@@ -170,7 +194,7 @@ async function loadPosts(){
  if(error){feed.textContent=error.message;return;}
  if(!posts.length){feed.textContent="No posts yet. Be the first to share!";return;}
  const ids=[...new Set(posts.map(p=>p.user_id))];
- const {data:profiles, error:profileError}=await db.from("profiles").select("id,username,full_name").in("id",ids);
+ const {data:profiles,error:profileError}=await db.from("profiles").select("id,username,full_name,avatar_url").in("id",ids);
  if(profileError){feed.textContent=profileError.message;return;}
  const {data:likes,error:likesError}=await db.from("likes").select("post_id,user_id").in("post_id",posts.map(p=>p.id));
  if(likesError){feed.textContent=likesError.message;return;}
@@ -186,7 +210,18 @@ async function loadPosts(){
   card.className="card";
   const head=document.createElement("div");
   head.className="posthead";
-  head.textContent="👤 "+(profile?.full_name||profile?.username||"NEW ERA Member")+(profile?.username?" @"+profile.username:"");
+  if(profile?.avatar_url){
+   const avatar=document.createElement("img");
+   avatar.className="small-avatar";
+   avatar.src=profile.avatar_url;
+   avatar.alt="Profile picture";
+   head.append(avatar);
+  }else{
+   head.textContent="👤 ";
+  }
+  const name=document.createElement("span");
+  name.textContent=(profile?.full_name||profile?.username||"NEW ERA Member")+(profile?.username?" @"+profile.username:"");
+  head.append(name);
   const body=document.createElement("p");
   body.className="post";
   body.textContent=post.content;
@@ -208,11 +243,8 @@ async function loadPosts(){
 }
 async function toggleLike(postId,liked){
  let result;
- if(liked){
-  result=await db.from("likes").delete().eq("post_id",postId).eq("user_id",currentUser.id);
- }else{
-  result=await db.from("likes").insert({post_id:postId,user_id:currentUser.id});
- }
+ if(liked){result=await db.from("likes").delete().eq("post_id",postId).eq("user_id",currentUser.id);}
+ else{result=await db.from("likes").insert({post_id:postId,user_id:currentUser.id});}
  if(result.error)message(result.error.message,"error");
  else loadPosts();
 }
