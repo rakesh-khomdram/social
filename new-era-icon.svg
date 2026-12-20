@@ -1,16 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">NEW ERA</title>
+  <desc id="desc">White interlocking NE monogram inside a circular emblem on a black background.</desc>
   <rect width="512" height="512" rx="112" fill="#080808"/>
-  <defs>
-    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#242424"/>
-      <stop offset=".48" stop-color="#050505"/>
-      <stop offset="1" stop-color="#171717"/>
-    </linearGradient>
-  </defs>
-  <rect x="8" y="8" width="496" height="496" rx="106" fill="url(#shine)"/>
-  <path d="M350 92 A174 174 0 0 0 91 174 M421 174 A174 174 0 0 1 166 421" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-  <path d="M135 321 V176 H158 L260 276" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="square" stroke-linejoin="miter"/>
-  <path d="M277 235 V176 H335 M277 235 V321 H358 V267" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="square" stroke-linejoin="miter"/>
-  <path d="M108 397 L404 108" stroke="#fff" stroke-width="3"/>
-  <text x="256" y="458" fill="#fff" font-family="Georgia,serif" font-size="27" letter-spacing="13" text-anchor="middle">NEW ERA</text>
+  <circle cx="256" cy="238" r="174" fill="none" stroke="#fff" stroke-width="7"/>
+  <circle cx="256" cy="238" r="157" fill="none" stroke="#777" stroke-width="2"/>
+  <path d="M139 315V158h25l103 111V158" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M250 315V158h116M250 236h94M250 315h116" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M225 158L353 315" fill="none" stroke="#fff" stroke-width="8" opacity=".9"/>
+  <text x="256" y="463" fill="#fff" font-family="Georgia,serif" font-size="27" letter-spacing="11" text-anchor="middle">NEW ERA</text>
 </svg>
