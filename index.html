@@ -462,7 +462,7 @@ async function loadMessages(){
  const {data,error}=await db.from("messages").select("id,sender_id,receiver_id,content,voice_path,created_at,read_at").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+chatUser.id+"),and(sender_id.eq."+chatUser.id+",receiver_id.eq."+currentUser.id+")").order("created_at");
  if(error)return $("chatMessages").textContent=error.message;
  const ids=(data||[]).map(m=>m.id);
- const {data:reactions,reactionError}=ids.length?await db.from("message_reactions").select("id,message_id,user_id,emoji").in("message_id",ids):{data:[],error:null};
+ const {data:reactions,error:reactionError}=ids.length?await db.from("message_reactions").select("id,message_id,user_id,emoji").in("message_id",ids):{data:[],error:null};
  if(reactionError)return $("chatMessages").textContent="Could not load reactions: "+reactionError.message;
  const area=$("chatMessages");area.replaceChildren();
  for(const m of data||[]){
