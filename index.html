@@ -130,7 +130,7 @@ small,.muted{color:#aaa}
 </section>
 <section id="app" class="hidden">
 <nav>
-<button onclick="showTab('home')">🏠 Feed</button><button onclick="showTab('explore')">🔎 Explore</button><button onclick="showTab('reels')">▶ Reels</button><button onclick="showTab('create')">✏️ Create</button><button onclick="showTab('profile')">👤 Profile</button><button onclick="showTab('people')">🔎 People</button><button onclick="showTab('inbox')">💬 Messages</button><button onclick="showTab('alerts')">🔔 Alerts</button>
+<button onclick="showTab('home')">🏠 Feed</button><button onclick="showTab('explore')">🔎 Explore</button><button onclick="showTab('trending')">🔥 Trending</button><button onclick="showTab('reels')">▶ Reels</button><button onclick="showTab('create')">✏️ Create</button><button onclick="showTab('profile')">👤 Profile</button><button onclick="showTab('people')">🔎 People</button><button onclick="showTab('inbox')">💬 Messages</button><button onclick="showTab('alerts')">🔔 Alerts</button>
 </nav>
 <section id="home" class="tab card"><h2>🌍 Community Feed</h2><input id="feedSearch" type="search" placeholder="Search posts and people..." oninput="filterFeedPosts()"><div class="story-strip" id="storyStrip"><div class="story-tile"><div class="story-add">+</div><span>Your story</span></div></div><div id="feed">Loading posts...</div></section>
 <div id="storyViewer" class="story-viewer hidden" onclick="closeStory(event)"><button onclick="closeStory(event)" style="top:24px;right:18px">Close ✕</button><button id="storyPrev" onclick="changeStory(-1,event)" aria-label="Previous story" style="top:50%;left:14px;right:auto">‹</button><button id="storyNext" onclick="changeStory(1,event)" aria-label="Next story" style="top:50%;right:14px">›</button><button id="storyDelete" class="danger hidden" onclick="deleteStory(event)" style="position:absolute;bottom:24px;right:18px;top:auto">Delete my story</button><img id="storyImage" alt="Story"><div id="storyCaption" class="story-caption"></div></div>
@@ -145,6 +145,7 @@ small,.muted{color:#aaa}
 <h3>📸 My Photo Gallery</h3><div id="myGallery" class="grid"></div>
 </section>
 <section id="explore" class="tab card hidden"><h2>🌍 Explore NEW ERA</h2><p class="muted">Discover recent posts and people across NEW ERA.</p><input id="exploreSearch" type="search" placeholder="Search posts, captions or people..." oninput="filterExplore()"><h3>✨ Creators to discover</h3><div id="exploreCreators"></div><h3>🔥 Popular posts</h3><div id="exploreFeed">Loading Explore...</div></section>
+ <section id="trending" class="tab card hidden"><h2>🔥 Trending on NEW ERA</h2><p class="muted">Posts getting the most likes and conversations right now.</p><div id="trendingFeed">Loading trending posts...</div></section>
  <section id="people" class="tab card hidden"><h2>Find people</h2><input id="searchPeople" placeholder="Search usernames or names" oninput="runPeopleSearch()"><div id="peopleResults"></div></section>
 <section id="inbox" class="tab card hidden"><h2>💬 Messages</h2><p class="muted">Choose a person from Find people, then tap Message.</p><div id="chatTarget"></div><div class="row"><button class="secondary" onclick="loadMessages()">↻ Refresh messages</button></div><div id="chatMessages"></div><textarea id="messageText" rows="2" maxlength="2000" placeholder="Write a message..."></textarea><button onclick="sendMessage()">Send</button></section>
 <section id="alerts" class="tab card hidden"><h2>🔔 Notifications</h2><div id="notifications"></div></section>
@@ -157,7 +158,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser=null, chatUser=null;
 const $=id=>document.getElementById(id);
 function note(t,type="success"){$("notice").textContent=t;$("notice").className=type}
-function showTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$(id).classList.remove("hidden");if(id==="home"){loadStories();loadPosts();}if(id==="explore")loadExplore();if(id==="reels")loadReels();if(id==="profile")loadMyProfile();if(id==="alerts")loadNotifications()}
+function showTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$(id).classList.remove("hidden");if(id==="home"){loadStories();loadPosts();}if(id==="explore")loadExplore();if(id==="trending")loadTrending();if(id==="reels")loadReels();if(id==="profile")loadMyProfile();if(id==="alerts")loadNotifications()}
 function showApp(user){currentUser=user;$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("myName").textContent=user.user_metadata.full_name||"Member";$("myHandle").textContent="@"+(user.user_metadata.username||"member");showTab("home");loadMyProfile()}
 function showAuth(){$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("logoutBtn").classList.add("hidden");currentUser=null}
 async function signup(){let name=$("fullName").value.trim(),username=$("username").value.trim().toLowerCase(),email=$("email").value.trim(),password=$("password").value;if(!name||!username||!email||password.length<6)return note("Enter your name, username, email and a password of at least 6 characters.","error");if(!/^[a-z0-9_]{3,20}$/.test(username))return note("Username must be 3–20 letters, numbers or underscores.","error");let {data,error}=await db.auth.signUp({email,password,options:{data:{username,full_name:name}}});if(error)return note(error.message,"error");note(data.session?"Account created! Welcome to NEW ERA 💙":"Account created! Check your email to confirm, then log in.")}
@@ -209,6 +210,32 @@ function renderExplore(items){
   grid.append(card);
  });
  area.append(grid);
+}
+async function loadTrending(){
+ const area=$("trendingFeed");area.textContent="Loading trending posts...";
+ try{
+  const {data:posts,error}=await db.from("posts").select("id,user_id,content,image_url,created_at").order("created_at",{ascending:false}).limit(60);
+  if(error)throw error;
+  if(!posts?.length){area.textContent="No posts yet. Be the first to share something!";return}
+  const ids=[...new Set(posts.map(p=>p.user_id))],postIds=posts.map(p=>p.id);
+  const [{data:profiles,error:pe},{data:likes,error:le},{data:comments,error:ce}]=await Promise.all([
+   db.from("profiles").select("id,username,full_name,avatar_url").in("id",ids),
+   db.from("likes").select("post_id").in("post_id",postIds),
+   db.from("comments").select("post_id").in("post_id",postIds)
+  ]);
+  if(pe||le||ce)throw(pe||le||ce);
+  const ranked=posts.map(p=>({...p,profile:(profiles||[]).find(x=>x.id===p.user_id),likeCount:(likes||[]).filter(x=>x.post_id===p.id).length,commentCount:(comments||[]).filter(x=>x.post_id===p.id).length}));
+  ranked.sort((a,b)=>(b.likeCount*2+b.commentCount)-(a.likeCount*2+a.commentCount)||new Date(b.created_at)-new Date(a.created_at));
+  area.replaceChildren();
+  ranked.forEach((p,index)=>{
+   const card=document.createElement("article");card.className="card";
+   const heading=document.createElement("b");heading.textContent=(index===0?"🏆 ":"")+"@"+(p.profile?.username||"member");card.append(heading);
+   if(p.image_url){const img=safeImage(p.image_url,"Trending post");img.style.width="100%";img.style.maxHeight="260px";img.style.objectFit="cover";img.style.borderRadius="10px";card.append(img)}
+   if(p.content){const caption=document.createElement("p");caption.textContent=p.content;card.append(caption)}
+   const meta=document.createElement("small");meta.className="muted";meta.textContent="♥ "+p.likeCount+" likes · "+p.commentCount+" comments · "+new Date(p.created_at).toLocaleDateString();card.append(meta);
+   area.append(card);
+  });
+ }catch(error){area.textContent="Trending couldn't load: "+(error?.message||"Please try again.") }
 }
 async function sharePost(post,profile){const url=location.href.split("#")[0];const author=profile?.username?"@"+profile.username:"NEW ERA member";const text=(post.content||"A photo post")+" — "+author+" on NEW ERA";try{if(navigator.share){await navigator.share({title:"NEW ERA post",text,url});}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text+" "+url);note("Post link copied. Share it with your friends!")}else{note("Sharing is not available in this browser.","error")}}catch(e){if(e?.name!=="AbortError")note("Could not share this post. Please try again.","error")}}
 async function deleteComment(id){if(!confirm("Delete your comment?"))return;let {error}=await db.from("comments").delete().eq("id",id).eq("user_id",currentUser.id);if(error)return note(error.message,"error");note("Comment deleted.");loadPosts()}
