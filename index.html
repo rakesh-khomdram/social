@@ -161,6 +161,13 @@ body.dark-theme{--ink:#f2f2f2;--muted:#b5b5b5;--bg:#101010;--line:#383838;backgr
 /* Keep all five bottom-navigation labels visible on mobile */
 nav button>span{display:block!important;visibility:visible!important;opacity:1!important;color:inherit!important;font-size:10px!important;line-height:1.2!important;white-space:nowrap!important}
 @media(max-width:600px){nav button>span{display:block!important;font-size:10px!important}}
+@media(max-width:600px){
+ nav{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:1px!important;overflow:hidden!important;width:100%;box-sizing:border-box;padding:6px 2px!important}
+ nav button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;width:100%!important;flex:none!important;padding:5px 0!important;white-space:normal!important;overflow:hidden!important}
+ nav button .nav-icon{width:21px!important;height:21px!important;flex:none!important}
+ nav button>span{display:block!important;max-width:100%!important;font-size:8px!important;line-height:1.05!important;letter-spacing:-.2px!important;white-space:nowrap!important;overflow:visible!important;text-align:center!important}
+ nav button[aria-label="Notifications"]>span{font-size:7px!important;letter-spacing:-.35px!important}
+}
 /* Email verification and mobile registration status */
 .auth-method{margin:12px 0}
 .auth-method button{flex:1}
