@@ -144,7 +144,7 @@ small,.muted{color:#aaa}
 <div class="row"><div><b id="followerCount">0</b><small> Followers</small></div><div><b id="followingCount">0</b><small> Following</small></div></div>
 <h3>📸 My Photo Gallery</h3><div id="myGallery" class="grid"></div>
 </section>
-<section id="explore" class="tab card hidden"><h2>🌍 Explore NEW ERA</h2><p class="muted">Discover recent posts and people across NEW ERA.</p><input id="exploreSearch" type="search" placeholder="Search posts, captions or people..." oninput="filterExplore()"><div id="exploreFeed">Loading Explore...</div></section>
+<section id="explore" class="tab card hidden"><h2>🌍 Explore NEW ERA</h2><p class="muted">Discover recent posts and people across NEW ERA.</p><input id="exploreSearch" type="search" placeholder="Search posts, captions or people..." oninput="filterExplore()"><h3>✨ Creators to discover</h3><div id="exploreCreators"></div><h3>🔥 Popular posts</h3><div id="exploreFeed">Loading Explore...</div></section>
  <section id="people" class="tab card hidden"><h2>Find people</h2><input id="searchPeople" placeholder="Search usernames or names" oninput="runPeopleSearch()"><div id="peopleResults"></div></section>
 <section id="inbox" class="tab card hidden"><h2>💬 Messages</h2><p class="muted">Choose a person from Find people, then tap Message.</p><div id="chatTarget"></div><div class="row"><button class="secondary" onclick="loadMessages()">↻ Refresh messages</button></div><div id="chatMessages"></div><textarea id="messageText" rows="2" maxlength="2000" placeholder="Write a message..."></textarea><button onclick="sendMessage()">Send</button></section>
 <section id="alerts" class="tab card hidden"><h2>🔔 Notifications</h2><div id="notifications"></div></section>
@@ -184,10 +184,14 @@ async function loadExplore(){
   posts?.length?db.from("likes").select("post_id,user_id").in("post_id",posts.map(p=>p.id)):Promise.resolve({data:[],error:null})
  ]);
  if(profileError||likesError){area.textContent="Explore couldn't load: "+(profileError||likesError).message;return}
+ const [{data:creators,error:creatorError},{data:myFollows,error:followError}]=await Promise.all([db.from("profiles").select("id,username,full_name,avatar_url").neq("id",currentUser.id).limit(8),db.from("follows").select("following_id").eq("follower_id",currentUser.id)]);
+ if(creatorError||followError){area.textContent="Explore couldn't load: "+(creatorError||followError).message;return}
+ renderExploreCreators(creators||[],new Set((myFollows||[]).map(x=>x.following_id)));
  explorePosts=(posts||[]).map(post=>({...post,profile:(profiles||[]).find(p=>p.id===post.user_id),likes:(likes||[]).filter(l=>l.post_id===post.id).length}));
  explorePosts.sort((a,b)=>b.likes-a.likes||new Date(b.created_at)-new Date(a.created_at));
  renderExplore(explorePosts);
 }
+function renderExploreCreators(creators,following){const area=$("exploreCreators");area.replaceChildren();if(!creators.length){area.textContent="No creators to discover yet.";return}creators.forEach(p=>{const row=document.createElement("div");row.className="person";row.append(safeImage(p.avatar_url||"","Creator profile"));const label=document.createElement("span");label.textContent=(p.full_name||"Member")+" @"+(p.username||"");row.append(label);const button=document.createElement("button");button.textContent=following.has(p.id)?"Following ✓":"Follow";button.className=following.has(p.id)?"secondary":"";button.onclick=async()=>{await toggleFollow(p.id);loadExplore()};row.append(button);area.append(row)})}
 function filterExplore(){
  const q=$("exploreSearch").value.trim().toLowerCase();
  renderExplore(explorePosts.filter(p=>[p.content,p.profile?.username,p.profile?.full_name].join(" ").toLowerCase().includes(q)));
