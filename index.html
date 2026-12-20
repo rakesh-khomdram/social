@@ -152,6 +152,10 @@ body.dark-theme{--ink:#f2f2f2;--muted:#b5b5b5;--bg:#101010;--line:#383838;backgr
 #feed .actions button:active{background:#fff;color:#000}
 @media(max-width:600px){#feed>article.card{padding:12px}#feed .postimg{max-height:500px}#home>.row h2{font-size:19px}}
 
+
+/* Keep all five bottom-navigation labels visible on mobile */
+nav button>span{display:block!important;visibility:visible!important;opacity:1!important;color:inherit!important;font-size:10px!important;line-height:1.2!important;white-space:nowrap!important}
+@media(max-width:600px){nav button>span{display:block!important;font-size:10px!important}}
 </style>
 </head>
 <body>
