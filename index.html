@@ -615,10 +615,12 @@ async function loadReels(){
  const [{data:profiles},{data:likes},{data:comments}]=await Promise.all([
   db.from("profiles").select("id,username,full_name,avatar_url").in("id",ids),
   db.from("reel_likes").select("reel_id,user_id").in("reel_id",reelIds),
-  db.from("reel_comments").select("id,reel_id,user_id,content,created_at").in("reel_id",reelIds).order("created_at",{ascending:true})
+  db.from("reel_comments").select("id,reel_id,user_id,content,created_at").in("reel_id",reelIds).order("created_at",{ascending:true}),
+  db.from("reel_reactions").select("id,reel_id,user_id,emoji").in("reel_id",reelIds),
+  db.from("reel_saves").select("id,reel_id,user_id").eq("user_id",currentUser.id).in("reel_id",reelIds)
  ]);
  for(const reel of items){
-  const profile=(profiles||[]).find(p=>p.id===reel.user_id),reelLikes=(likes||[]).filter(x=>x.reel_id===reel.id),reelComments=(comments||[]).filter(x=>x.reel_id===reel.id);
+  const profile=(profiles||[]).find(p=>p.id===reel.user_id),reelLikes=(likes||[]).filter(x=>x.reel_id===reel.id),reelComments=(comments||[]).filter(x=>x.reel_id===reel.id),reelReactions=(reactions||[]).filter(x=>x.reel_id===reel.id),isSaved=(saves||[]).some(x=>x.reel_id===reel.id);
   const card=document.createElement("article");card.className="card reel-card";
   const author=document.createElement("b");author.textContent=(profile?.full_name||profile?.username||"NEW ERA member")+" @"+(profile?.username||"member");card.append(author);
   const video=document.createElement("video");video.src=reel.video_url;video.controls=true;video.playsInline=true;video.preload="metadata";video.className="reel-video";video.loop=true;video.muted=true;card.append(video);
@@ -628,6 +630,11 @@ async function loadReels(){
   const like=document.createElement("button");like.className="secondary";const liked=reelLikes.some(x=>x.user_id===currentUser.id);like.textContent=(liked?"♥ Liked":"♡ Like")+" ("+reelLikes.length+")";like.onclick=()=>toggleReelLike(reel.id,liked);
   const commentBtn=document.createElement("button");commentBtn.className="secondary";commentBtn.textContent="Comments ("+reelComments.length+")";commentBtn.onclick=()=>{const box=card.querySelector(".reel-comment-box");if(box)box.classList.toggle("hidden");};
   actions.append(like,commentBtn);
+  const saveBtn=document.createElement("button");saveBtn.className="secondary";saveBtn.textContent=isSaved?"🔖 Saved":"🔖 Save";saveBtn.onclick=()=>toggleReelSave(reel.id,isSaved);actions.append(saveBtn);
+  const shareBtn=document.createElement("button");shareBtn.className="secondary";shareBtn.textContent="↗ Share";shareBtn.onclick=()=>shareReel(reel.id,reel.caption);actions.append(shareBtn);
+  const reactBtn=document.createElement("button");reactBtn.className="secondary";reactBtn.textContent="😊 React";reactBtn.onclick=async()=>{try{if(!customElements.get("emoji-picker"))await import("https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js");let picker=card.querySelector("emoji-picker");if(picker){picker.remove();return}picker=document.createElement("emoji-picker");picker.setAttribute("locale","en");picker.addEventListener("emoji-click",async ev=>{const emoji=ev.detail.unicode;const already=reelReactions.some(x=>x.user_id===currentUser.id&&x.emoji===emoji);await toggleReelReaction(reel.id,emoji,already)});card.append(picker)}catch(e){note("Emoji reactions couldn't load. Check your connection.","error")}};actions.append(reactBtn);
+  const reactionCounts=new Map();reelReactions.forEach(x=>reactionCounts.set(x.emoji,(reactionCounts.get(x.emoji)||0)+1));
+  if(reactionCounts.size){const bar=document.createElement("div");bar.className="row";bar.style.flexWrap="wrap";reactionCounts.forEach((count,emoji)=>{const chip=document.createElement("small");chip.className="muted";chip.textContent=emoji+" "+count;bar.append(chip)});card.append(bar)}
   if(reel.user_id!==currentUser.id){const report=document.createElement("button");report.className="secondary";report.textContent="Report";report.onclick=()=>reportContent("reel",reel.id);const block=document.createElement("button");block.className="danger";block.textContent="Block";block.onclick=()=>blockUser(reel.user_id,profile?.username);actions.append(report,block)}
   if(reel.user_id===currentUser.id){const del=document.createElement("button");del.className="danger";del.textContent="Delete";del.onclick=()=>deleteReel(reel.id);actions.append(del)}
   card.append(actions);
@@ -637,6 +644,18 @@ async function loadReels(){
   const send=document.createElement("button");send.textContent="Comment";send.onclick=async()=>{const content=field.value.trim();if(!content)return;send.disabled=true;const {error}=await db.from("reel_comments").insert({reel_id:reel.id,user_id:currentUser.id,content});if(error){note(error.message,"error");send.disabled=false}else{note("Comment added.");loadReels()}};
   box.append(field,send);card.append(box);area.append(card);
  }
+}
+async function toggleReelReaction(reelId,emoji,already){
+ const result=already?await db.from("reel_reactions").delete().eq("reel_id",reelId).eq("user_id",currentUser.id).eq("emoji",emoji):await db.from("reel_reactions").upsert({reel_id:reelId,user_id:currentUser.id,emoji},{onConflict:"reel_id,user_id,emoji",ignoreDuplicates:true});
+ if(result.error)note(result.error.message,"error");else loadReels();
+}
+async function toggleReelSave(reelId,isSaved){
+ const result=isSaved?await db.from("reel_saves").delete().eq("reel_id",reelId).eq("user_id",currentUser.id):await db.from("reel_saves").insert({reel_id:reelId,user_id:currentUser.id});
+ if(result.error)note(result.error.message,"error");else{note(isSaved?"Reel removed from saved items.":"Reel saved.");loadReels()}
+}
+async function shareReel(reelId,caption){
+ const url=location.href.split("#")[0]+"?reel="+encodeURIComponent(reelId);
+ try{if(navigator.share)await navigator.share({title:"NEW ERA Reel",text:caption||"Watch this Reel on NEW ERA",url});else{await navigator.clipboard.writeText(url);note("Reel link copied.")}}catch(e){if(e?.name!=="AbortError")note("Could not share this Reel.","error")}
 }
 async function toggleReelLike(id,liked){
  const result=liked?await db.from("reel_likes").delete().eq("reel_id",id).eq("user_id",currentUser.id):await db.from("reel_likes").insert({reel_id:id,user_id:currentUser.id});
