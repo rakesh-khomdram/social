@@ -169,14 +169,14 @@ nav button>span{display:block!important;visibility:visible!important;opacity:1!i
 <div id="notice"></div>
 <section id="auth" class="card">
 <h2>Welcome to NEW ERA 🌍</h2><p class="muted">A new world. A new connection.</p>
-<div class="row auth-method"><button id="emailMethodBtn" type="button">Email</button><button id="phoneMethodBtn" class="secondary" type="button" disabled>Mobile number · Coming soon</button></div>
+
 <div id="signupFields"><input id="fullName" autocomplete="name" placeholder="Full name"><input id="username" autocomplete="username" placeholder="Choose username"></div>
 <input id="authContact" type="email" autocomplete="email" placeholder="Email address">
 <input id="password" type="password" autocomplete="new-password" placeholder="Password (at least 8 characters)">
 <button id="forgotPasswordBtn" class="secondary" type="button" onclick="requestPasswordReset()">Forgot password?</button>
 <div class="row"><button type="button" onclick="signup()">Sign up</button><button class="secondary" type="button" onclick="login()">Log in</button></div>
 <section id="emailVerifyBox" class="hidden"><p class="muted">Enter the one-time code we sent to your email address.</p><input id="emailOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Verification code"><button type="button" onclick="verifyEmailCode()">Verify email and continue</button><button class="secondary" type="button" onclick="resendEmailCode()">Resend code</button></section>
-<p id="authHelp" class="muted">Sign up or log in with your email address. Email verification is required for new accounts. Mobile registration is coming soon.</p></section>
+<p id="authHelp" class="muted">Sign up or log in with your email address. Email verification is required for new accounts.</p></section>
 <section id="passwordRecovery" class="card hidden"><h3>Set a new password</h3><input id="newPassword" type="password" placeholder="New password (at least 8 characters)"><button onclick="saveNewPassword()">Update password</button></section>
 <section id="app" class="hidden">
 <nav aria-label="Main navigation">
