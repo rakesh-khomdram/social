@@ -133,6 +133,25 @@ nav button #messageBadge{position:absolute;top:1px;right:calc(50% - 24px);font-s
 .settings-page{padding:16px}.settings-head{margin-bottom:18px}.settings-head h2{margin:12px 0 4px}.settings-group{padding:14px 0;border-top:1px solid #7774}.settings-group h3{font-size:15px;margin:0 0 5px}.settings-group details{border-radius:10px;margin:6px 0;background:#7771;padding:0 12px}.settings-group summary{list-style:none;cursor:pointer;padding:14px 2px;font-weight:600}.settings-group summary::-webkit-details-marker{display:none}.settings-group summary:after{content:'›';float:right;font-size:20px;transform:rotate(90deg)}.settings-inner{padding:4px 2px 14px}.settings-toggle{display:flex;align-items:center;gap:10px;font-weight:600}
 
 body.dark-theme{--ink:#f2f2f2;--muted:#b5b5b5;--bg:#101010;--line:#383838;background:var(--bg);color:var(--ink)}body.dark-theme .card,body.dark-theme nav,body.dark-theme .settings-group details{background:#202020;color:var(--ink);box-shadow:none}body.dark-theme input,body.dark-theme textarea{background:#181818;color:#fff;border-color:#444}body.dark-theme button.secondary{background:#333;color:#fff}body.dark-theme .settings-group{border-color:#444}
+
+/* Feed polish: clearer post hierarchy and comfortable mobile spacing */
+#home>.row{align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 14px}
+#home>.row h2{margin:6px 0;font-size:21px;font-weight:800;letter-spacing:-.5px}
+#home>.row button{flex:0 0 auto;padding:9px 12px;font-size:12px}
+#storyStrip{margin:0 -2px 12px;padding:10px 2px 14px;border-bottom:1px solid #292929}
+#home>#feedSearch{margin:4px 0 12px;background:#141414;border:1px solid #303030;border-radius:12px;padding:13px 14px}
+#feed{display:flex;flex-direction:column;gap:12px}
+#feed>article.card{margin:0;padding:14px;border:1px solid #292929;border-radius:15px;background:linear-gradient(160deg,#151515 0%,#0b0b0b 100%);box-shadow:0 5px 18px rgba(0,0,0,.22)}
+#feed .posthead{display:flex;align-items:center;gap:10px;padding-bottom:10px}
+#feed .posthead span{font-weight:700;letter-spacing:.05px}
+#feed .post{font-size:15px;line-height:1.6;margin:7px 0 12px;color:#f3f3f3}
+#feed .postimg{display:block;width:100%;max-height:560px;object-fit:cover;border-radius:11px;margin:9px 0 11px}
+#feed article>small{display:block;color:#929292;font-size:11px;margin:7px 0}
+#feed .actions{display:flex;gap:7px;padding-top:9px;margin-top:8px;border-top:1px solid #292929;flex-wrap:wrap}
+#feed .actions button{flex:1 1 0;min-width:0;border:1px solid #333;background:#1c1c1c;color:#eee;border-radius:10px;padding:10px 5px;font-size:12px}
+#feed .actions button:active{background:#fff;color:#000}
+@media(max-width:600px){#feed>article.card{padding:12px}#feed .postimg{max-height:500px}#home>.row h2{font-size:19px}}
+
 </style>
 </head>
 <body>
