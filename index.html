@@ -7,6 +7,11 @@
 <title>NEW ERA</title>
 <link rel="icon" type="image/svg+xml" href="new-era-icon.svg?v=7">
 <link rel="apple-touch-icon" href="new-era-icon.svg?v=7">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0866ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NEW ERA">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--blue:#0866ff;--ink:#17213a;--muted:#71809a;--bg:#f2f6ff;--line:#dce5f5}
@@ -767,6 +772,7 @@ async function moderateReport(report,status){if(status==="actioned"&&report.targ
 
 db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){$("auth").classList.add("hidden");$("app").classList.add("hidden");$("passwordRecovery").classList.remove("hidden");$("logoutBtn").classList.add("hidden");note("Choose a new password for your NEW ERA account.");return}if(session?.user)showApp(session.user);else showAuth()});
 db.auth.getSession().then(({data,error})=>{if(error)note(error.message,"error");else if(data.session)showApp(data.session.user);else showAuth()});
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
 </script>
 </body>
 </html>
