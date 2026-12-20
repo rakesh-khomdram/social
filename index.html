@@ -300,7 +300,7 @@ body:not(.dark-theme) .story-music-tools{display:flex;align-items:center;gap:8px
 const SUPABASE_URL="https://cqzirphqkxifrixweohh.supabase.co";
 const SUPABASE_KEY="sb_publishable_Vh0q0ZJ2xe6XVcwx4GTv7g_0rI7--F2";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let currentUser=null, chatUser=null, activeGroupChat=null, messageChannel=null, voiceRecorder=null, voiceStream=null, voiceChunks=[], replyToMessage=null;
+let currentUser=null, chatUser=null, activeGroupChat=null, groupMessageChannel=null, messageChannel=null, voiceRecorder=null, voiceStream=null, voiceChunks=[], replyToMessage=null;
 const $=id=>document.getElementById(id);
 function note(t,type="success"){$("notice").textContent=t;$("notice").className=type}
 function showTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll("nav button").forEach(b=>{const m=(b.getAttribute("onclick")||"").match(/showTab\(\x27([^\x27]+)\x27\)/);const active=!!m&&m[1]===id;b.classList.toggle("is-active",active);b.setAttribute("aria-current",active?"page":"false")});if(id==="home"){loadStories();loadPosts();}if(id==="explore"){loadExplore();loadEraCircles();loadTimeCapsules();loadCreatorImpact();}if(id==="trending")loadTrending();if(id==="reels")loadReels();if(id==="profile")loadMyProfile();if(id==="savedPosts")loadSavedPosts();if(id==="savedReels")loadSavedReels();if(id==="settings"){applySettingsPreferences();loadMyProfile();loadFollowRequests();loadBlockedUsers();checkModerator()}if(id==="alerts")loadNotifications();if(id==="inbox"){loadConversations();loadGroupConversations();refreshUnreadMessages()}}
@@ -532,8 +532,8 @@ async function loadGroupConversations(){
  area.replaceChildren();
  (groups||[]).forEach(g=>{const b=document.createElement("button");b.type="button";b.className="person secondary";b.style.width="100%";b.style.textAlign="left";b.textContent="👥 "+g.name;b.onclick=()=>openGroupChat(g);area.append(b)})
 }
-function openGroupChat(group){activeGroupChat=group;$("groupChatTitle").textContent=group.name;$("groupChatPanel").classList.remove("hidden");$("groupChatMessages").textContent="Loading group messages...";loadGroupMessages()}
-function closeGroupChat(){activeGroupChat=null;$("groupChatPanel").classList.add("hidden")}
+function openGroupChat(group){if(groupMessageChannel)db.removeChannel(groupMessageChannel);activeGroupChat=group;$("groupChatTitle").textContent=group.name;$("groupChatPanel").classList.remove("hidden");$("groupChatMessages").textContent="Loading group messages...";loadGroupMessages();groupMessageChannel=db.channel("group-messages-"+group.id).on("postgres_changes",{event:"*",schema:"public",table:"group_messages",filter:"group_id=eq."+group.id},()=>loadGroupMessages()).subscribe()}
+function closeGroupChat(){if(groupMessageChannel){db.removeChannel(groupMessageChannel);groupMessageChannel=null}activeGroupChat=null;$("groupChatPanel").classList.add("hidden")}
 async function loadGroupMessages(){
  if(!activeGroupChat)return;
  const area=$("groupChatMessages");
