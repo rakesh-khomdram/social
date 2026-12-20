@@ -483,8 +483,11 @@ async function loadMessages(){
  refreshUnreadMessages();
 }
 async function toggleMessageReaction(messageId,emoji,already){
- const result=already?await db.from("message_reactions").delete().eq("message_id",messageId).eq("user_id",currentUser.id).eq("emoji",emoji):await db.from("message_reactions").insert({message_id:messageId,user_id:currentUser.id,emoji});
- if(result.error)note(result.error.message,"error");else loadMessages();
+ const result=already
+  ?await db.from("message_reactions").delete().eq("message_id",messageId).eq("user_id",currentUser.id).eq("emoji",emoji)
+  :await db.from("message_reactions").upsert({message_id:messageId,user_id:currentUser.id,emoji},{onConflict:"message_id,user_id,emoji",ignoreDuplicates:true});
+ if(result.error)note(result.error.message,"error");
+ await loadMessages();
 }
 async function recordVoiceMessage(){
  if(!chatUser)return note("Choose someone to message first.","error");
