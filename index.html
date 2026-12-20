@@ -276,7 +276,7 @@ body:not(.dark-theme) .story-music-tools{display:flex;align-items:center;gap:8px
 <details><summary>Download your information</summary><div class="settings-inner"><p>Download a copy of your NEW ERA profile, posts, Reels, follows and notifications as a JSON file.</p><button class="secondary" onclick="downloadMyData()">Download your information</button></div></details>
 <details><summary>Account ownership</summary><div class="settings-inner"><p>To change your email, use the secure account email update flow. Supabase may ask you to confirm the new address.</p><label for="settingsNewEmail">New email address</label><input id="settingsNewEmail" type="email" autocomplete="email" placeholder="New email address"><button class="secondary" onclick="changeAccountEmail()">Update email address</button></div></details>
 </div>
-<div class="settings-group"><h3>Help and information</h3><details><summary>Help and support</summary><div class="settings-inner"><p>For now, use the in-app Report option to flag content. A full help centre and support contact will be added later.</p></div></details><details><summary>About NEW ERA</summary><div class="settings-inner"><p>NEW ERA — A new world. A new connection.</p><p class="muted">Version 1.0</p></div></details></div>
+<div class="settings-group"><h3>Help and information</h3><details><summary>Help and support</summary><div class="settings-inner"><p>Use the in-app Report option to flag content or safety concerns.</p><p><a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p><p><a href="./terms.html" target="_blank" rel="noopener">Terms of Use</a></p></div></details><details><summary>About NEW ERA</summary><div class="settings-inner"><p>NEW ERA — A new world. A new connection.</p><p class="muted">Version 1.0</p></div></details></div>
 <section id="moderationPanel" class="card hidden"><h3>Moderator tools</h3><p class="muted">Review reports submitted by members.</p><button class="secondary" onclick="loadModeration()">Refresh reports</button><div id="moderationReports"></div></section>
 <div style="margin-top:28px;padding-top:18px;border-top:1px solid var(--line)"><button id="logoutBtn" class="danger" style="width:100%;padding:13px" onclick="logout()">Log out</button></div>
 </section>
@@ -891,6 +891,18 @@ async function loadStorySocial(story){
  }
  const label=document.createElement("small");label.textContent="React to this story:";tools.append(label);
  ["❤️","😂","😍","😮","👏","🔥"].forEach(emoji=>{const b=document.createElement("button");b.type="button";b.className="secondary";b.style.padding="7px 10px";b.textContent=emoji;b.onclick=()=>reactToStory(story,emoji);tools.append(b)});
+ const reply=document.createElement("button");reply.type="button";reply.textContent="Reply in Messages";reply.onclick=()=>replyToStory(story);tools.append(reply);
+}
+async function replyToStory(story){
+ const message=prompt("Reply to this story (up to 2,000 characters):");
+ if(message===null)return;const content=message.trim();if(!content)return note("Write a reply first.","error");if(content.length>2000)return note("Your reply is too long.","error");
+ let profile=activeStoryProfile;
+ if(!profile||profile.id!==story.user_id){const result=await db.from("profiles").select("id,username,full_name,avatar_url").eq("id",story.user_id).maybeSingle();if(result.error)return note(result.error.message,"error");profile=result.data}
+ if(!profile)return note("This account is no longer available.","error");
+ const {error}=await db.from("messages").insert({sender_id:currentUser.id,receiver_id:story.user_id,content:"↪ Story reply: "+content});
+ if(error)return note("Story reply could not be sent: "+error.message,"error");
+ await db.from("notifications").insert({recipient_id:story.user_id,actor_id:currentUser.id,type:"story_reply",content:"replied to your story"});
+ note("Story reply sent.");openChat(profile);
 }
 async function reactToStory(story,emoji){
  const {error}=await db.from("story_reactions").upsert({story_id:story.id,user_id:currentUser.id,emoji},{onConflict:"story_id,user_id,emoji",ignoreDuplicates:true});
