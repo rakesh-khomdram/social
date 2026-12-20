@@ -738,7 +738,9 @@ async function loadSavedReels(){
 }
 async function toggleReelReaction(reelId,emoji,already){
  const result=already?await db.from("reel_reactions").delete().eq("reel_id",reelId).eq("user_id",currentUser.id).eq("emoji",emoji):await db.from("reel_reactions").upsert({reel_id:reelId,user_id:currentUser.id,emoji},{onConflict:"reel_id,user_id,emoji",ignoreDuplicates:true});
- if(result.error)note(result.error.message,"error");else loadReels();
+ if(result.error)return note(result.error.message,"error");
+ if(!already){const {data:reel}=await db.from("reels").select("user_id").eq("id",reelId).maybeSingle();if(reel?.user_id&&reel.user_id!==currentUser.id)await db.from("notifications").insert({recipient_id:reel.user_id,actor_id:currentUser.id,type:"reel_reaction",content:"reacted "+emoji+" to your Reel"})}
+ loadReels();
 }
 async function toggleReelSave(reelId,isSaved){
  const result=isSaved?await db.from("reel_saves").delete().eq("reel_id",reelId).eq("user_id",currentUser.id):await db.from("reel_saves").insert({reel_id:reelId,user_id:currentUser.id});
