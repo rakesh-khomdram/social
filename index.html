@@ -514,9 +514,10 @@ async function createGroupChat(){
  if(!found.length)return note("Add at least one other member.","error");
  const {data:group,error}=await db.from("group_chats").insert({name,created_by:currentUser.id}).select("id,name,created_by").single();
  if(error)return note(error.message,"error");
- const members=[{group_id:group.id,user_id:currentUser.id,role:"owner"},...found.map(p=>({group_id:group.id,user_id:p.id,role:"member"}))];
- const {error:memberError}=await db.from("group_chat_members").insert(members);
- if(memberError){await db.from("group_chats").delete().eq("id",group.id);return note("Group could not be created: "+memberError.message,"error")}
+ const {error:ownerError}=await db.from("group_chat_members").insert({group_id:group.id,user_id:currentUser.id,role:"owner"});
+ if(ownerError){await db.from("group_chats").delete().eq("id",group.id);return note("Group could not be created: "+ownerError.message,"error")}
+ const {error:memberError}=await db.from("group_chat_members").insert(found.map(p=>({group_id:group.id,user_id:p.id,role:"member"})));
+ if(memberError){await db.from("group_chats").delete().eq("id",group.id);return note("Group members couldn't be added: "+memberError.message,"error")}
  $("newGroupName").value="";$("newGroupMembers").value="";$("groupCreator").classList.add("hidden");
  note("Group created.");loadGroupConversations();openGroupChat(group);
 }
