@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "NEW ERA",
+  "short_name": "NEW ERA",
+  "description": "A new generation of social media. A new world. A new connection.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#0866ff",
+  "icons": [
+    {
+      "src": "./new-era-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
