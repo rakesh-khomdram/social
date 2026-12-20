@@ -514,7 +514,7 @@ async function createTimeCapsule(){
  $("capsuleTitle").value="";$("capsuleMessage").value="";$("capsuleUnlock").value="";note("Your Time Capsule is sealed until "+unlock.toLocaleDateString()+".");loadTimeCapsules()
 }
 async function loadTimeCapsules(){
- const area=$("timeCapsuleList");if(!area)return;const {data,error}=await db.from("time_capsules").select("id,title,message,unlock_at").order("unlock_at",{ascending:true}).limit(30);
+ const area=$("timeCapsuleList");if(!area)return;const {data,error}=await db.from("time_capsules").select("id,title,message,unlock_at").eq("user_id",currentUser.id).order("unlock_at",{ascending:true}).limit(30);
  if(error){area.textContent="Time Capsules: "+error.message;return}area.replaceChildren();
  if(!data?.length){area.textContent="No capsules are ready to open yet. Your sealed memories will appear here after their unlock date.";return}
  data.forEach(c=>{const card=document.createElement("div");card.className="card";const title=document.createElement("b");title.textContent=c.title;const msg=document.createElement("p");msg.textContent=c.message;const stamp=document.createElement("small");stamp.textContent="Unlocked "+new Date(c.unlock_at).toLocaleDateString();card.append(title,stamp,msg);area.append(card)})
