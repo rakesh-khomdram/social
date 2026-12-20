@@ -166,7 +166,7 @@ async function uploadStory(){
  try{const image_url=await uploadFile("post-images",file);const expires_at=new Date(Date.now()+24*60*60*1000).toISOString();const {error}=await db.from("stories").insert({user_id:currentUser.id,image_url,expires_at});if(error)throw error;note("Your story is live for 24 hours! 💙");loadStories()}catch(e){note(e.message,"error")}finally{$("storyFile").value=""}
 }
 let activeStory=null;
-function openStory(story,profile){activeStory=story;$("storyImage").src=story.image_url;$("storyCaption").textContent=(profile?.username?"@"+profile.username:"NEW ERA")+" · expires in 24 hours";$("storyDelete").classList.toggle("hidden",story.user_id!==currentUser.id);$("storyViewer").classList.remove("hidden")}
+function openStory(story,profile){activeStory=story;$("storyImage").src=story.image_url;$("storyCaption").textContent=(profile?.username?"@"+profile.username:"NEW ERA")+" · expires in 24 hours";const canDelete=String(story.user_id)===String(currentUser.id);$("storyDelete").classList.remove("hidden");$("storyDelete").style.display=canDelete?"block":"none";$("storyViewer").classList.remove("hidden")}
 function closeStory(event){if(event){event.stopPropagation();if(event.target!==$("storyViewer")&&event.target.tagName!=="BUTTON")return} $("storyViewer").classList.add("hidden");$("storyImage").src="";activeStory=null}
 async function deleteStory(event){if(event)event.stopPropagation();if(!activeStory||activeStory.user_id!==currentUser.id)return;if(!confirm("Delete your story?"))return;const id=activeStory.id;const {error}=await db.from("stories").delete().eq("id",id).eq("user_id",currentUser.id);if(error)return note(error.message,"error");closeStory();note("Your story was deleted.");loadStories()}
 
