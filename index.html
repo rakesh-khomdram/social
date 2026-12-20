@@ -196,7 +196,12 @@ body.dark-theme{--ink:#f2f2f2;--muted:#b5b5b5;--bg:#101010;--line:#383838;backgr
 <section id="moderationPanel" class="card hidden"><h3>Moderator tools</h3><p class="muted">Review reports submitted by members.</p><button class="secondary" onclick="loadModeration()">Refresh reports</button><div id="moderationReports"></div></section>
 <div style="margin-top:28px;padding-top:18px;border-top:1px solid var(--line)"><button id="logoutBtn" class="danger" style="width:100%;padding:13px" onclick="logout()">Log out</button></div>
 </section>
-<section id="explore" class="tab card hidden"><h2>🌍 Explore NEW ERA</h2><p class="muted">Discover recent posts and people across NEW ERA.</p><input id="exploreSearch" type="search" placeholder="Search posts, captions or people..." oninput="filterExplore()"><h3>✨ Creators to discover</h3><div id="exploreCreators"></div><h3>🔥 Popular posts</h3><div id="exploreFeed">Loading Explore...</div></section>
+<section id="explore" class="tab card hidden"><h2>🌍 Discover the World</h2><p class="muted">Find people, ideas and cultures from around the world.</p>
+<div class="card"><h3>🌐 World Pulse</h3><p>What's happening in your world today? Discover conversations and popular posts from the NEW ERA community.</p><button onclick="showTab('trending')">Explore World Pulse</button></div>
+<div class="card"><h3>◎ Era Circles</h3><p class="muted">Join communities built around the things you love.</p><input id="circleName" maxlength="60" placeholder="Circle name (e.g. Photography)"><textarea id="circleDescription" rows="2" maxlength="500" placeholder="What is this circle about?"></textarea><button onclick="createEraCircle()">Create a Circle</button><div id="eraCircles">Loading circles...</div></div>
+<div class="card"><h3>⏳ Time Capsule</h3><p class="muted">Write a private message to your future self. It stays sealed until its unlock date.</p><input id="capsuleTitle" maxlength="100" placeholder="Give your memory a title"><textarea id="capsuleMessage" rows="3" maxlength="5000" placeholder="Write a message to your future self..."></textarea><label for="capsuleUnlock">Unlock date</label><input id="capsuleUnlock" type="date"><button onclick="createTimeCapsule()">Seal my Time Capsule</button><div id="timeCapsuleList" class="muted">Your sealed capsules remain private until their unlock date. Open this page after that date to read them.</div></div>
+<div class="card"><h3>🏆 Creator Impact</h3><p class="muted">See how your contributions are reaching the community. Impact points are not cash or withdrawable rewards.</p><div id="creatorImpact">Loading your impact...</div></div>
+<input id="exploreSearch" type="search" placeholder="Search posts, captions or people..." oninput="filterExplore()"><h3>✨ Creators to discover</h3><div id="exploreCreators"></div><h3>🔥 Popular posts</h3><div id="exploreFeed">Loading Explore...</div></section>
  <section id="trending" class="tab card hidden"><h2>🔥 Trending on NEW ERA</h2><p class="muted">Posts getting the most likes and conversations right now.</p><div id="trendingFeed">Loading trending posts...</div></section>
  <section id="people" class="tab card hidden"><h2>Find people</h2><input id="searchPeople" placeholder="Search usernames or names" oninput="runPeopleSearch()"><div id="peopleResults"></div></section>
 <section id="publicProfile" class="tab card hidden"><button class="secondary" onclick="showTab('people')">‹ Back to Search</button><div id="publicProfileContent">Loading profile...</div></section>
@@ -211,7 +216,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser=null, chatUser=null, messageChannel=null;
 const $=id=>document.getElementById(id);
 function note(t,type="success"){$("notice").textContent=t;$("notice").className=type}
-function showTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$(id).classList.remove("hidden");if(id==="home"){loadStories();loadPosts();}if(id==="explore")loadExplore();if(id==="trending")loadTrending();if(id==="reels")loadReels();if(id==="profile")loadMyProfile();if(id==="savedPosts")loadSavedPosts();if(id==="settings"){applySettingsPreferences();loadMyProfile();loadFollowRequests();loadBlockedUsers();checkModerator()}if(id==="alerts")loadNotifications();if(id==="inbox")refreshUnreadMessages()}
+function showTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$(id).classList.remove("hidden");if(id==="home"){loadStories();loadPosts();}if(id==="explore"){loadExplore();loadEraCircles();loadTimeCapsules();loadCreatorImpact();}if(id==="trending")loadTrending();if(id==="reels")loadReels();if(id==="profile")loadMyProfile();if(id==="savedPosts")loadSavedPosts();if(id==="settings"){applySettingsPreferences();loadMyProfile();loadFollowRequests();loadBlockedUsers();checkModerator()}if(id==="alerts")loadNotifications();if(id==="inbox")refreshUnreadMessages()}
 function showApp(user){currentUser=user;$("auth").classList.add("hidden");$("passwordRecovery").classList.add("hidden");$("app").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("profileTopBtn").classList.remove("hidden");$("myName").textContent=user.user_metadata.full_name||"Member";$("myHandle").textContent="@"+(user.user_metadata.username||"member");$("settingsEmail").textContent=user.email||"";showTab("home");loadMyProfile();startMessageRealtime();refreshUnreadMessages();checkModerator()}
 function showAuth(){$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("passwordRecovery").classList.add("hidden");$("logoutBtn").classList.add("hidden");if(messageChannel){db.removeChannel(messageChannel);messageChannel=null}currentUser=null}
 async function signup(){let name=$("fullName").value.trim(),username=$("username").value.trim().toLowerCase(),email=$("email").value.trim(),password=$("password").value;if(!name||!username||!email||password.length<8)return note("Enter your name, username, email and a password of at least 8 characters.","error");if(!/^[a-z0-9_]{3,20}$/.test(username))return note("Username must be 3–20 letters, numbers or underscores.","error");let {data,error}=await db.auth.signUp({email,password,options:{data:{username,full_name:name}}});if(error)return note(error.message,"error");note(data.session?"Account created! Welcome to NEW ERA 💙":"Account created! Check your email to confirm, then log in.")}
@@ -444,6 +449,39 @@ async function deleteReel(id){
  if(!confirm("Delete this Reel?"))return;
  const {error}=await db.from("reels").delete().eq("id",id).eq("user_id",currentUser.id);
  if(error)note(error.message,"error");else{note("Reel deleted.");loadReels()}
+}
+
+async function loadEraCircles(){
+ const area=$("eraCircles");if(!area)return;area.textContent="Loading circles...";
+ const {data:circles,error}=await db.from("era_circles").select("id,owner_id,name,description,created_at").order("created_at",{ascending:false}).limit(50);
+ if(error){area.textContent="Circles couldn't load: "+error.message;return}
+ const {data:members}=await db.from("era_circle_members").select("circle_id,user_id").eq("user_id",currentUser.id);
+ const joined=new Set((members||[]).map(x=>x.circle_id));area.replaceChildren();
+ if(!circles?.length){area.textContent="No circles yet. Create the first one!";return}
+ circles.forEach(c=>{const card=document.createElement("div");card.className="card";const title=document.createElement("b");title.textContent=c.name;const desc=document.createElement("p");desc.className="muted";desc.textContent=c.description||"A NEW ERA community";const btn=document.createElement("button");btn.className=joined.has(c.id)?"secondary":"";btn.textContent=joined.has(c.id)?"Leave circle":"Join circle";btn.onclick=async()=>{btn.disabled=true;const result=joined.has(c.id)?await db.from("era_circle_members").delete().eq("circle_id",c.id).eq("user_id",currentUser.id):await db.from("era_circle_members").insert({circle_id:c.id,user_id:currentUser.id});if(result.error)note(result.error.message,"error");else{note(joined.has(c.id)?"You left the circle.":"Welcome to the circle!");loadEraCircles()}btn.disabled=false};card.append(title,desc,btn);area.append(card)})
+}
+async function createEraCircle(){
+ const name=$("circleName").value.trim(),description=$("circleDescription").value.trim();if(name.length<3)return note("Circle name must be at least 3 characters.","error");
+ const {data,error}=await db.from("era_circles").insert({owner_id:currentUser.id,name,description}).select("id").single();if(error)return note(error.message,"error");
+ const joined=await db.from("era_circle_members").insert({circle_id:data.id,user_id:currentUser.id,role:"owner"});if(joined.error)note("Circle created, but joining it failed: "+joined.error.message,"error");else note("Your Era Circle is live!");$("circleName").value="";$("circleDescription").value="";loadEraCircles()
+}
+async function createTimeCapsule(){
+ const title=$("capsuleTitle").value.trim(),message=$("capsuleMessage").value.trim(),date=$("capsuleUnlock").value;if(!title||!message||!date)return note("Add a title, message and unlock date.","error");
+ const unlock=new Date(date+"T00:00:00");if(!Number.isFinite(unlock.getTime())||unlock.getTime()<=Date.now())return note("Choose a future unlock date.","error");
+ const {error}=await db.from("time_capsules").insert({user_id:currentUser.id,title,message,unlock_at:unlock.toISOString()});if(error)return note(error.message,"error");
+ $("capsuleTitle").value="";$("capsuleMessage").value="";$("capsuleUnlock").value="";note("Your Time Capsule is sealed until "+unlock.toLocaleDateString()+".");loadTimeCapsules()
+}
+async function loadTimeCapsules(){
+ const area=$("timeCapsuleList");if(!area)return;const {data,error}=await db.from("time_capsules").select("id,title,message,unlock_at").order("unlock_at",{ascending:true}).limit(30);
+ if(error){area.textContent="Time Capsules: "+error.message;return}area.replaceChildren();
+ if(!data?.length){area.textContent="No capsules are ready to open yet. Your sealed memories will appear here after their unlock date.";return}
+ data.forEach(c=>{const card=document.createElement("div");card.className="card";const title=document.createElement("b");title.textContent=c.title;const msg=document.createElement("p");msg.textContent=c.message;const stamp=document.createElement("small");stamp.textContent="Unlocked "+new Date(c.unlock_at).toLocaleDateString();card.append(title,stamp,msg);area.append(card)})
+}
+async function loadCreatorImpact(){
+ const area=$("creatorImpact");if(!area)return;const {data:posts,error}=await db.from("posts").select("id").eq("user_id",currentUser.id);
+ if(error){area.textContent=error.message;return}const ids=(posts||[]).map(x=>x.id);let likes=0,comments=0;
+ if(ids.length){const [l,c]=await Promise.all([db.from("likes").select("id",{count:"exact",head:true}).in("post_id",ids),db.from("comments").select("id",{count:"exact",head:true}).in("post_id",ids)]);if(l.error||c.error){area.textContent=(l.error||c.error).message;return}likes=l.count||0;comments=c.count||0}
+ const points=likes+comments*2;area.textContent="Posts: "+ids.length+" · Likes: "+likes+" · Comments: "+comments+" · Community impact: "+points+" points"
 }
 
 async function loadStories(){
