@@ -724,17 +724,19 @@ async function loadReels(){
  area.replaceChildren();
  if(!items?.length){area.textContent="No Reels yet. Share the first short video!";return}
  const ids=[...new Set(items.map(x=>x.user_id))],reelIds=items.map(x=>x.id);
- const [{data:profiles},{data:likes},{data:comments}]=await Promise.all([
+ const [{data:profiles},{data:likes},{data:comments},{data:reactions},{data:saves},{data:myFollows}]=await Promise.all([
   db.from("profiles").select("id,username,full_name,avatar_url").in("id",ids),
   db.from("reel_likes").select("reel_id,user_id").in("reel_id",reelIds),
   db.from("reel_comments").select("id,reel_id,user_id,content,created_at").in("reel_id",reelIds).order("created_at",{ascending:true}),
   db.from("reel_reactions").select("id,reel_id,user_id,emoji").in("reel_id",reelIds),
-  db.from("reel_saves").select("id,reel_id,user_id").eq("user_id",currentUser.id).in("reel_id",reelIds)
+  db.from("reel_saves").select("id,reel_id,user_id").eq("user_id",currentUser.id).in("reel_id",reelIds),
+  db.from("follows").select("following_id").eq("follower_id",currentUser.id)
  ]);
+ const followingIds=new Set((myFollows||[]).map(x=>x.following_id));
  for(const reel of items){
   const profile=(profiles||[]).find(p=>p.id===reel.user_id),reelLikes=(likes||[]).filter(x=>x.reel_id===reel.id),reelComments=(comments||[]).filter(x=>x.reel_id===reel.id),reelReactions=(reactions||[]).filter(x=>x.reel_id===reel.id),isSaved=(saves||[]).some(x=>x.reel_id===reel.id);
   const card=document.createElement("article");card.className="card reel-card";card.id="reel-"+reel.id;
-  const author=document.createElement("b");author.textContent=(profile?.full_name||profile?.username||"NEW ERA member")+" @"+(profile?.username||"member");card.append(author);
+  const author=document.createElement("b");author.textContent=(profile?.full_name||profile?.username||"NEW ERA member")+" @"+(profile?.username||"member");card.append(author);if(reel.user_id!==currentUser.id){const follow=document.createElement("button");follow.type="button";follow.className="secondary";follow.textContent=followingIds.has(reel.user_id)?"Following":"Follow";follow.onclick=async()=>{follow.disabled=true;await toggleFollow(reel.user_id);loadReels()};card.append(follow)}
   const video=document.createElement("video");video.src=reel.video_url;video.controls=true;video.playsInline=true;video.preload="metadata";video.className="reel-video";video.loop=true;video.muted=true;card.append(video);
   if(reel.caption){const caption=document.createElement("p");caption.className="post";caption.textContent=reel.caption;card.append(caption)}
   const stamp=document.createElement("small");stamp.textContent=new Date(reel.created_at).toLocaleString();card.append(stamp);
