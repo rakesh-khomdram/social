@@ -68,6 +68,18 @@ h3{font-size:17px}
  .actions button{font-size:12px}
 }
 
+
+/* Stories */
+.story-strip{display:flex;gap:13px;overflow-x:auto;padding:8px 2px 13px;scrollbar-width:thin}
+.story-tile{flex:0 0 68px;text-align:center;cursor:pointer;font-size:11px;min-width:0}
+.story-ring{width:62px;height:62px;border-radius:50%;padding:3px;margin:0 auto 5px;background:linear-gradient(35deg,#ffb000,#ff315d,#a52cff);display:grid;place-items:center}
+.story-ring img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#eee}
+.story-add{width:62px;height:62px;border-radius:50%;border:1px solid #ddd;background:#f4f6fa;color:#0866ff;font-size:28px;display:grid;place-items:center;margin:0 auto 5px}
+.story-viewer{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+.story-viewer img{max-width:100%;max-height:82vh;object-fit:contain}
+.story-viewer button{position:absolute;top:24px;right:18px;background:#fff;color:#111;border-radius:30px}
+.story-viewer .story-caption{position:absolute;bottom:30px;left:20px;right:20px;color:#fff;text-align:center}
+
 </style>
 </head>
 <body>
@@ -85,7 +97,9 @@ h3{font-size:17px}
 <nav>
 <button onclick="showTab('home')">🏠 Feed</button><button onclick="showTab('create')">✏️ Create</button><button onclick="showTab('profile')">👤 Profile</button><button onclick="showTab('people')">🔎 People</button><button onclick="showTab('inbox')">💬 Messages</button><button onclick="showTab('alerts')">🔔 Alerts</button>
 </nav>
-<section id="home" class="tab card"><h2>🌍 Community Feed</h2><div id="feed">Loading posts...</div></section>
+<section id="home" class="tab card"><h2>🌍 Community Feed</h2><div class="story-strip" id="storyStrip"><div class="story-tile"><div class="story-add">+</div><span>Your story</span></div></div><div id="feed">Loading posts...</div></section>
+<div id="storyViewer" class="story-viewer hidden" onclick="closeStory(event)"><button onclick="closeStory(event)">Close ✕</button><img id="storyImage" alt="Story"><div id="storyCaption" class="story-caption"></div></div>
+<input id="storyFile" type="file" accept="image/*" class="hidden" onchange="uploadStory()">
 <section id="create" class="tab card hidden"><h2>Create a post</h2><textarea id="postText" rows="3" maxlength="2000" placeholder="Share something with the world..."></textarea><label><b>📷 Choose a photo</b></label><input id="postPhoto" type="file" accept="image/*"><p class="muted">Text, photo, or both. Maximum photo size: 5 MB.</p><button id="publishBtn" onclick="publishPost()">Publish Post</button></section>
 <section id="profile" class="tab card hidden">
 <h2>My Profile</h2><div class="profileline"><img id="avatarPreview" class="avatar" alt="Profile picture"><div><b id="myName">Member</b><div id="myHandle" class="muted"></div></div></div>
@@ -106,7 +120,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser=null, chatUser=null;
 const $=id=>document.getElementById(id);
 function note(t,type="success"){$("notice").textContent=t;$("notice").className=type}
-function showTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$(id).classList.remove("hidden");if(id==="home")loadPosts();if(id==="profile")loadMyProfile();if(id==="alerts")loadNotifications()}
+function showTab(id){document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$(id).classList.remove("hidden");if(id==="home"){loadStories();loadPosts();}if(id==="profile")loadMyProfile();if(id==="alerts")loadNotifications()}
 function showApp(user){currentUser=user;$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("myName").textContent=user.user_metadata.full_name||"Member";$("myHandle").textContent="@"+(user.user_metadata.username||"member");showTab("home");loadMyProfile()}
 function showAuth(){$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("logoutBtn").classList.add("hidden");currentUser=null}
 async function signup(){let name=$("fullName").value.trim(),username=$("username").value.trim().toLowerCase(),email=$("email").value.trim(),password=$("password").value;if(!name||!username||!email||password.length<6)return note("Enter your name, username, email and a password of at least 6 characters.","error");if(!/^[a-z0-9_]{3,20}$/.test(username))return note("Username must be 3–20 letters, numbers or underscores.","error");let {data,error}=await db.auth.signUp({email,password,options:{data:{username,full_name:name}}});if(error)return note(error.message,"error");note(data.session?"Account created! Welcome to NEW ERA 💙":"Account created! Check your email to confirm, then log in.")}
@@ -132,6 +146,28 @@ async function loadNotifications(){let {data,error}=await db.from("notifications
 function openChat(p){chatUser=p;showTab("inbox");$("chatTarget").textContent="Chatting with "+(p.full_name||p.username||"member");loadMessages()}
 async function loadMessages(){if(!chatUser)return;let {data,error}=await db.from("messages").select("id,sender_id,receiver_id,content,created_at").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+chatUser.id+"),and(sender_id.eq."+chatUser.id+",receiver_id.eq."+currentUser.id+")").order("created_at");if(error)return $("chatMessages").textContent=error.message;$("chatMessages").replaceChildren();(data||[]).forEach(m=>{let d=document.createElement("div");d.className="message "+(m.sender_id===currentUser.id?"mine":"");let body=document.createElement("div");body.textContent=m.content;d.append(body);let stamp=document.createElement("small");stamp.textContent=new Date(m.created_at).toLocaleString();d.append(stamp);$("chatMessages").append(d)})}
 async function sendMessage(){if(!chatUser)return note("Choose someone to message from Find people.","error");let content=$("messageText").value.trim();if(!content)return;let {error}=await db.from("messages").insert({sender_id:currentUser.id,receiver_id:chatUser.id,content});if(error)note(error.message,"error");else{$("messageText").value="";loadMessages()}}
+
+async function loadStories(){
+ const strip=$("storyStrip");if(!strip)return;
+ strip.replaceChildren();
+ const add=document.createElement("div");add.className="story-tile";
+ const plus=document.createElement("button");plus.className="story-add";plus.textContent="+";plus.title="Add a story";plus.onclick=()=>$("storyFile").click();
+ const label=document.createElement("span");label.textContent="Your story";add.append(plus,label);strip.append(add);
+ const {data:stories,error}=await db.from("stories").select("id,user_id,image_url,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(60);
+ if(error){const msg=document.createElement("div");msg.className="muted";msg.textContent=error.message.includes("stories")?"Stories setup is being prepared.":"Stories: "+error.message;strip.append(msg);return}
+ if(!stories?.length)return;
+ const ids=[...new Set(stories.map(s=>s.user_id))];
+ const {data:profiles}=await db.from("profiles").select("id,username,full_name,avatar_url").in("id",ids);
+ const seen=new Set();
+ stories.forEach(s=>{if(seen.has(s.user_id))return;seen.add(s.user_id);const p=(profiles||[]).find(x=>x.id===s.user_id);const tile=document.createElement("div");tile.className="story-tile";const ring=document.createElement("div");ring.className="story-ring";ring.append(safeImage(p?.avatar_url||"","Story profile"));const name=document.createElement("span");name.textContent=s.user_id===currentUser.id?"Your story":(p?.username||p?.full_name||"Member");tile.append(ring,name);tile.onclick=()=>openStory(s,p);strip.append(tile)})
+}
+async function uploadStory(){
+ const file=$("storyFile").files[0];if(!file)return;
+ try{const image_url=await uploadFile("post-images",file);const expires_at=new Date(Date.now()+24*60*60*1000).toISOString();const {error}=await db.from("stories").insert({user_id:currentUser.id,image_url,expires_at});if(error)throw error;note("Your story is live for 24 hours! 💙");loadStories()}catch(e){note(e.message,"error")}finally{$("storyFile").value=""}
+}
+function openStory(story,profile){$("storyImage").src=story.image_url;$("storyCaption").textContent=(profile?.username?"@"+profile.username:"NEW ERA")+" · expires in 24 hours";$("storyViewer").classList.remove("hidden")}
+function closeStory(event){if(event){event.stopPropagation();if(event.target!==$("storyViewer")&&event.target.tagName!=="BUTTON")return} $("storyViewer").classList.add("hidden");$("storyImage").src=""}
+
 db.auth.onAuthStateChange((event,session)=>{if(session?.user)showApp(session.user);else showAuth()});
 db.auth.getSession().then(({data,error})=>{if(error)note(error.message,"error");else if(data.session)showApp(data.session.user);else showAuth()});
 </script>
