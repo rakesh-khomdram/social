@@ -249,7 +249,7 @@ body:not(.dark-theme) .story-music-tools{display:flex;align-items:center;gap:8px
 <textarea id="bio" rows="2" maxlength="300" placeholder="Write something about yourself"></textarea><button onclick="saveBio()">Save profile</button>
 <button class="secondary" onclick="showTab('savedPosts')">🔖 Saved posts</button><button class="secondary" onclick="showTab('savedReels')">🎬 Saved Reels</button><button class="secondary" onclick="showTab('settings')">⚙️ Settings</button>
 <div class="row"><div><b id="followerCount">0</b><small> Followers</small></div><div><b id="followingCount">0</b><small> Following</small></div></div>
-<h3>📸 My Photo Gallery</h3><div id="myGallery" class="grid"></div>
+<h3>Story Highlights</h3><div id="myHighlights" class="story-strip"></div><h3>📸 My Photo Gallery</h3><div id="myGallery" class="grid"></div>
 </section>
 <section id="savedReels" class="tab card hidden"><div class="row"><button class="secondary" onclick="showTab('profile')">‹ Back to profile</button><h2>🎬 Saved Reels</h2></div><p class="muted">Only you can see the Reels you save.</p><div id="savedReelsFeed">Loading saved Reels...</div></section>
 <section id="savedPosts" class="tab card hidden"><div class="row"><button class="secondary" onclick="showTab('profile')">‹ Back to profile</button><h2>🔖 Saved posts</h2></div><p class="muted">Only you can see the posts you save.</p><div id="savedPostsFeed">Loading saved posts...</div></section>
@@ -346,7 +346,42 @@ function openPhotoViewer(url,alt="Profile picture"){
  close.onclick=()=>overlay.remove();overlay.onclick=e=>{if(e.target===overlay)overlay.remove()};overlay.append(close,image);document.body.append(overlay);
 }
 function safeImage(url,alt="Photo"){let img=document.createElement("img");img.src=url||"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2764%27 height=%2764%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23edf3ff%27/%3E%3Ccircle cx=%2732%27 cy=%2724%27 r=%2712%27 fill=%27%230866ff%27/%3E%3Cpath d=%27M10 60c2-14 10-21 22-21s20 7 22 21%27 fill=%27%230866ff%27/%3E%3C/svg%3E";img.alt=alt;img.loading="lazy";img.onerror=()=>{img.onerror=null;img.src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2764%27 height=%2764%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2732%27 fill=%27%23edf3ff%27/%3E%3C/svg%3E"};if(alt.toLowerCase().includes("post photo"))img.className="postimg";else img.className="small-avatar";if(alt.toLowerCase().includes("profile")){img.style.cursor="zoom-in";img.title="Tap to view profile picture";img.addEventListener("click",()=>openPhotoViewer(img.currentSrc||img.src,alt))}return img}
-async function loadMyProfile(){if(!currentUser)return;let {data:p}=await db.from("profiles").select("bio,avatar_url,username,full_name,is_private").eq("id",currentUser.id).maybeSingle();$("bio").value=p?.bio||"";$("isPrivateAccount").checked=!!p?.is_private;const avatar=$("avatarPreview"),topAvatar=$("topAvatarImage");if(p?.avatar_url){avatar.src=p.avatar_url;topAvatar.src=p.avatar_url;topAvatar.classList.remove("hidden");$("topAvatarFallback").classList.add("hidden");avatar.style.cursor="zoom-in";topAvatar.style.cursor="zoom-in";avatar.title="Tap to view your profile picture";topAvatar.title="Tap to view your profile picture";avatar.onclick=()=>openPhotoViewer(p.avatar_url,"Your profile picture");topAvatar.onclick=()=>openPhotoViewer(p.avatar_url,"Your profile picture")}else{avatar.removeAttribute("src");avatar.onclick=null;topAvatar.removeAttribute("src");topAvatar.onclick=null;topAvatar.classList.add("hidden");$("topAvatarFallback").classList.remove("hidden")}$("followerCount").textContent=await countFollows("following_id",currentUser.id);$("followingCount").textContent=await countFollows("follower_id",currentUser.id);let {data:photos}=await db.from("posts").select("image_url").eq("user_id",currentUser.id).not("image_url","is",null).order("created_at",{ascending:false});$("myGallery").replaceChildren();(photos||[]).forEach(p=>$("myGallery").append(safeImage(p.image_url,"Gallery photo")));loadFollowRequests();loadBlockedUsers()}
+async function addStoryToHighlights(story){
+ const title=(prompt("Name this Highlight (up to 30 characters):","Highlights")||"").trim().slice(0,30);
+ if(!title)return;
+ const item={id:story.id,user_id:story.user_id,image_url:story.image_url,media_type:story.media_type||"image",audio_url:story.audio_url||null,audio_title:story.audio_title||null,created_at:story.created_at||new Date().toISOString()};
+ const {data:existing,error:findError}=await db.from("story_highlights").select("id,stories").eq("user_id",currentUser.id).eq("title",title).maybeSingle();
+ if(findError)return note(findError.message,"error");
+ let result;
+ if(existing){const items=Array.isArray(existing.stories)?existing.stories:[];if(items.some(x=>x.id===item.id))return note("This story is already in that Highlight.");result=await db.from("story_highlights").update({stories:[...items,item],cover_url:item.image_url,updated_at:new Date().toISOString()}).eq("id",existing.id)}
+ else result=await db.from("story_highlights").insert({user_id:currentUser.id,title,cover_url:item.image_url,stories:[item]});
+ if(result.error)return note(result.error.message,"error");
+ note("Story saved to Highlights.");loadMyHighlights();
+}
+async function loadMyHighlights(){
+ const area=$("myHighlights");if(!area||!currentUser)return;
+ area.replaceChildren();
+ const {data,error}=await db.from("story_highlights").select("id,title,cover_url,stories,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+ if(error){area.textContent="Highlights: "+error.message;return}
+ if(!data?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Save stories here so they stay on your profile after 24 hours.";area.append(empty);return}
+ data.forEach(h=>{const tile=document.createElement("div");tile.className="story-tile";const ring=document.createElement("div");ring.className="story-ring";ring.append(safeImage(h.cover_url||"","Highlight cover"));const label=document.createElement("span");label.textContent=h.title;tile.append(ring,label);tile.onclick=()=>openHighlight(h);if(h.user_id===currentUser.id){tile.title="Tap to view this Highlight"}area.append(tile)})
+}
+function openHighlight(highlight){
+ const items=Array.isArray(highlight.stories)?highlight.stories:[];
+ if(!items.length)return note("This Highlight has no stories.","error");
+ activeStoryProfile={id:highlight.user_id,username:"NEW ERA"};
+ activeStoryList=items.map(x=>({...x,user_id:highlight.user_id}));
+ showStoryAt(0);$("storyViewer").classList.remove("hidden");$("storySocialTools").replaceChildren();
+}
+async function loadPublicHighlights(userId,area,profile){
+ const {data,error}=await db.from("story_highlights").select("id,title,cover_url,stories,user_id").eq("user_id",userId).order("created_at",{ascending:false});
+ if(error||!data?.length)return;
+ const heading=document.createElement("h3");heading.textContent="Story Highlights";area.append(heading);
+ const strip=document.createElement("div");strip.className="story-strip";
+ data.forEach(h=>{const tile=document.createElement("div");tile.className="story-tile";const ring=document.createElement("div");ring.className="story-ring";ring.append(safeImage(h.cover_url||"","Highlight cover"));const label=document.createElement("span");label.textContent=h.title;tile.append(ring,label);tile.onclick=()=>{activeStoryProfile=profile;openHighlight(h)};strip.append(tile)});
+ area.append(strip);
+}
+async function loadMyProfile(){if(!currentUser)return;let {data:p}=await db.from("profiles").select("bio,avatar_url,username,full_name,is_private").eq("id",currentUser.id).maybeSingle();$("bio").value=p?.bio||"";$("isPrivateAccount").checked=!!p?.is_private;const avatar=$("avatarPreview"),topAvatar=$("topAvatarImage");if(p?.avatar_url){avatar.src=p.avatar_url;topAvatar.src=p.avatar_url;topAvatar.classList.remove("hidden");$("topAvatarFallback").classList.add("hidden");avatar.style.cursor="zoom-in";topAvatar.style.cursor="zoom-in";avatar.title="Tap to view your profile picture";topAvatar.title="Tap to view your profile picture";avatar.onclick=()=>openPhotoViewer(p.avatar_url,"Your profile picture");topAvatar.onclick=()=>openPhotoViewer(p.avatar_url,"Your profile picture")}else{avatar.removeAttribute("src");avatar.onclick=null;topAvatar.removeAttribute("src");topAvatar.onclick=null;topAvatar.classList.add("hidden");$("topAvatarFallback").classList.remove("hidden")}$("followerCount").textContent=await countFollows("following_id",currentUser.id);$("followingCount").textContent=await countFollows("follower_id",currentUser.id);let {data:photos}=await db.from("posts").select("image_url").eq("user_id",currentUser.id).not("image_url","is",null).order("created_at",{ascending:false});$("myGallery").replaceChildren();(photos||[]).forEach(p=>$("myGallery").append(safeImage(p.image_url,"Gallery photo")));loadFollowRequests();loadBlockedUsers();loadMyHighlights()}
 async function countFollows(field,id){let {count,error}=await db.from("follows").select("*",{count:"exact",head:true}).eq(field,id);return error?0:(count||0)}
 async function uploadFile(bucket,file){if(!file||!file.type.startsWith("image/"))throw Error("Choose an image file.");if(file.size>5*1024*1024)throw Error("Choose an image smaller than 5 MB.");let path=currentUser.id+"/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");let {error}=await db.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type});if(error)throw error;return db.storage.from(bucket).getPublicUrl(path).data.publicUrl}
 async function uploadAvatar(){try{let url=await uploadFile("avatars",$("avatarFile").files[0]);let {error}=await db.from("profiles").update({avatar_url:url}).eq("id",currentUser.id);if(error)throw error;$("avatarPreview").src=url;$("topAvatarImage").src=url;$("topAvatarImage").classList.remove("hidden");$("topAvatarFallback").classList.add("hidden");$("avatarFile").value="";note("Profile picture updated! 💙")}catch(e){note(e.message,"error")}}
@@ -482,7 +517,7 @@ async function openPublicProfile(userId){
  const messageBtn=document.createElement("button");messageBtn.className="secondary";messageBtn.textContent="Message";messageBtn.onclick=()=>openChat(p);
  actions.append(followBtn,messageBtn);area.append(actions);
  if(p.is_private&&!follow){const privateNote=document.createElement("p");privateNote.className="muted";privateNote.textContent="This account is private. Follow to see their posts.";area.append(privateNote);return}
- const heading=document.createElement("h3");heading.textContent="Posts";area.append(heading);
+ await loadPublicHighlights(userId,area,p);\n const heading=document.createElement("h3");heading.textContent="Posts";area.append(heading);
  const {data:posts,error:postsError}=await db.from("posts").select("id,user_id,content,image_url,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(30);
  if(postsError){const msg=document.createElement("p");msg.textContent="Could not load posts: "+postsError.message;area.append(msg);return}
  if(!posts?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No posts yet.";area.append(empty);return}
@@ -902,7 +937,7 @@ async function loadStorySocial(story){
  if(String(story.user_id)===String(currentUser.id)){
   const {data:views,error}=await db.from("story_views").select("viewer_id,viewed_at").eq("story_id",story.id).order("viewed_at",{ascending:false});
   if(!error)$("storyCaption").textContent+=" · 👁 "+(views||[]).length+" views";
-  const label=document.createElement("small");label.textContent="People who viewed your story";tools.append(label);
+  const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="＋ Add to Highlights";save.onclick=()=>addStoryToHighlights(story);tools.append(save);\n  const label=document.createElement("small");label.textContent="People who viewed your story";tools.append(label);
   const ids=[...new Set((views||[]).map(v=>v.viewer_id))];
   if(ids.length){const {data:profiles}=await db.from("profiles").select("id,username,full_name").in("id",ids);(views||[]).forEach(v=>{const p=(profiles||[]).find(x=>x.id===v.viewer_id);const name=document.createElement("small");name.textContent="@"+(p?.username||p?.full_name||"member");tools.append(name)})}
   const {data:reactions}=await db.from("story_reactions").select("user_id,emoji").eq("story_id",story.id);
