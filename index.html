@@ -425,7 +425,7 @@ async function loadTrending(){
   ranked.sort((a,b)=>(b.likeCount*2+b.commentCount)-(a.likeCount*2+a.commentCount)||new Date(b.created_at)-new Date(a.created_at));
   area.replaceChildren();
   const tagCounts=new Map();
-  ranked.forEach(post=>{for(const tag of (post.content||"").match(/#[\\p{L}\\p{N}_]{2,30}/gu)||[])tagCounts.set(tag.toLowerCase(),(tagCounts.get(tag.toLowerCase())||0)+1)});
+  ranked.forEach(post=>{for(const tag of (post.content||"").match(/#[\p{L}\p{N}_]{2,30}/gu)||[])tagCounts.set(tag.toLowerCase(),(tagCounts.get(tag.toLowerCase())||0)+1)});
   if(tagCounts.size){const tags=document.createElement("div");tags.className="card";const heading=document.createElement("b");heading.textContent="Trending hashtags";tags.append(heading);[...tagCounts].sort((a,b)=>b[1]-a[1]).slice(0,12).forEach(([tag,count])=>{const button=document.createElement("button");button.type="button";button.className="secondary";button.style.margin="5px";button.textContent=tag+" · "+count;button.onclick=()=>{showTab("explore");$("exploreSearch").value=tag;filterExplore()};tags.append(button)});area.append(tags)}
   ranked.forEach((p,index)=>{
    const card=document.createElement("article");card.className="card";
