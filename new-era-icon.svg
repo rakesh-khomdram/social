@@ -1,18 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="139 0 500 500" role="img" aria-labelledby="title desc">
 <title id="title">NEW ERA</title>
-<desc id="desc">Reference-matched NEW ERA emblem: overlapping high-contrast serif N and E, a broken circular outline, two diagonal slash segments, and widely spaced NEW ERA lettering.</desc>
-<rect width="512" height="512" fill="#000"/>
-<g fill="none" stroke="#f8f8f8" stroke-width="3.4" stroke-linecap="square">
-  <path d="M337 91 A174 174 0 0 0 93 337"/>
-  <path d="M175 421 A174 174 0 0 0 421 175"/>
+<desc id="desc">NEW ERA monogram faithfully following the supplied reference: custom serif N and E, broken circular outline, diagonal slash and widely spaced lettering.</desc>
+<rect x="139" y="0" width="500" height="500" fill="#231f20"/>
+<g fill="none" stroke="#f7f6f5" stroke-width="3.2" stroke-linecap="butt">
+  <path d="M493 97 A162 162 0 0 0 270 321"/>
+  <path d="M540 151 A162 162 0 0 1 322 368"/>
 </g>
-<g fill="#f8f8f8" font-family="'Bodoni 72', Didot, 'Times New Roman', Georgia, serif" font-weight="400">
-  <text x="124" y="305" font-size="202" letter-spacing="-13">N</text>
-  <text x="232" y="376" font-size="202" letter-spacing="-13">E</text>
+<!-- Sculpted N: broad calligraphic diagonal, fine stem and delicate serif terminals -->
+<g fill="#f7f6f5">
+  <path d="M291 122H334C354 122 379 156 409 190L380 216C355 189 337 165 319 145V235C319 243 323 248 334 248H340V251H301V248H307C316 248 319 244 319 235V145C310 135 301 127 291 122Z"/>
+  <path d="M402 122H440V124H435C428 124 425 128 425 135V178H420V135C420 128 417 124 410 124H402Z"/>
 </g>
-<g fill="none" stroke="#f8f8f8" stroke-width="2.4">
-  <path d="M166 382L230 318"/>
-  <path d="M282 230L385 127"/>
+<!-- Sculpted E with the strong vertical and fine curved serif terminals -->
+<path fill="#f7f6f5" d="M385 340H496V326H491C489 334 483 338 469 338H441V280H457C476 280 485 289 488 306H493V251H488C485 269 476 275 457 275H441V224H467C482 224 490 232 492 251H497V219H385V224H391C398 224 400 228 400 235V325C400 333 396 338 385 338Z"/>
+<!-- The diagonal is interrupted by the monogram exactly as in the reference -->
+<g fill="none" stroke="#f7f6f5" stroke-width="2.1" stroke-linecap="square">
+  <path d="M545 92L430 207"/>
+  <path d="M265 373L364 274"/>
 </g>
-<text x="256" y="472" fill="#f8f8f8" font-family="'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="300" letter-spacing="16" text-anchor="middle">NEW ERA</text>
+<text x="389" y="454" fill="#f7f6f5" font-family="Didot, 'Bodoni 72', 'Times New Roman', serif" font-size="31" font-weight="300" letter-spacing="18" text-anchor="middle" textLength="390" lengthAdjust="spacing">NEW ERA</text>
 </svg>
