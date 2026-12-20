@@ -1,15 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
 <title id="title">NEW ERA</title>
-<desc id="desc">Elegant overlapping high-contrast serif N and E inside a broken circle, crossed by a fine diagonal slash, with NEW ERA below.</desc>
-<rect width="512" height="512" fill="#211f20"/>
-<g fill="none" stroke="#f7f5f4" stroke-width="3.2" stroke-linecap="round">
- <path d="M337 91A174 174 0 0 0 93 337"/>
- <path d="M175 421A174 174 0 0 0 421 175"/>
+<desc id="desc">Reference-matched NEW ERA emblem: overlapping high-contrast serif N and E, a broken circular outline, two diagonal slash segments, and widely spaced NEW ERA lettering.</desc>
+<rect width="512" height="512" fill="#000"/>
+<g fill="none" stroke="#f8f8f8" stroke-width="3.4" stroke-linecap="square">
+  <path d="M337 91 A174 174 0 0 0 93 337"/>
+  <path d="M175 421 A174 174 0 0 0 421 175"/>
 </g>
-<g fill="#f7f5f4" font-family="'Bodoni 72',Didot,'Times New Roman',serif" font-weight="400">
- <text x="130" y="300" font-size="194" letter-spacing="-13">N</text>
- <text x="241" y="374" font-size="194" letter-spacing="-12">E</text>
+<g fill="#f8f8f8" font-family="'Bodoni 72', Didot, 'Times New Roman', Georgia, serif" font-weight="400">
+  <text x="124" y="305" font-size="202" letter-spacing="-13">N</text>
+  <text x="232" y="376" font-size="202" letter-spacing="-13">E</text>
 </g>
-<path d="M166 382L385 163" fill="none" stroke="#f7f5f4" stroke-width="2.4"/>
-<text x="256" y="472" fill="#f7f5f4" font-family="'Bodoni 72',Didot,'Times New Roman',serif" font-size="24" letter-spacing="15" text-anchor="middle">NEW ERA</text>
+<g fill="none" stroke="#f8f8f8" stroke-width="2.4">
+  <path d="M166 382L230 318"/>
+  <path d="M282 230L385 127"/>
+</g>
+<text x="256" y="472" fill="#f8f8f8" font-family="'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="300" letter-spacing="16" text-anchor="middle">NEW ERA</text>
 </svg>
