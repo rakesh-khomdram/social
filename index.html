@@ -225,6 +225,7 @@ body:not(.dark-theme) .story-music-tools{display:flex;align-items:center;gap:8px
 <button type="button" onclick="showTab('home')" aria-label="Feed"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/></svg><span>Feed</span></button>
 <button type="button" onclick="showTab('reels')" aria-label="Reels"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3zM3 9h18M8 4l3 5M15 4l3 5"/></svg><span>Reels</span></button>
 <button type="button" onclick="showTab('inbox')" aria-label="Messages"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6M8 22h8"/></svg><span>Messages <b id="messageBadge" class="pill hidden">0</b></span></button>
+<button type="button" onclick="showTab('explore')" aria-label="Explore"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 5.2-4.8 2 2-4.8z"/></svg><span>Explore</span></button>
 <button type="button" onclick="showTab('people')" aria-label="Search"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M8 10.5h5M10.5 8v5"/></svg><span>Search</span></button>
 <button type="button" onclick="showTab('alerts')" aria-label="Notifications"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Notifications</span></button>
 
@@ -626,7 +627,7 @@ async function loadReels(){
  ]);
  for(const reel of items){
   const profile=(profiles||[]).find(p=>p.id===reel.user_id),reelLikes=(likes||[]).filter(x=>x.reel_id===reel.id),reelComments=(comments||[]).filter(x=>x.reel_id===reel.id),reelReactions=(reactions||[]).filter(x=>x.reel_id===reel.id),isSaved=(saves||[]).some(x=>x.reel_id===reel.id);
-  const card=document.createElement("article");card.className="card reel-card";
+  const card=document.createElement("article");card.className="card reel-card";card.id="reel-"+reel.id;
   const author=document.createElement("b");author.textContent=(profile?.full_name||profile?.username||"NEW ERA member")+" @"+(profile?.username||"member");card.append(author);
   const video=document.createElement("video");video.src=reel.video_url;video.controls=true;video.playsInline=true;video.preload="metadata";video.className="reel-video";video.loop=true;video.muted=true;card.append(video);
   if(reel.caption){const caption=document.createElement("p");caption.className="post";caption.textContent=reel.caption;card.append(caption)}
@@ -647,7 +648,7 @@ async function loadReels(){
   reelComments.forEach(c=>{const line=document.createElement("p");const cp=(profiles||[]).find(p=>p.id===c.user_id);line.textContent=(cp?.username?"@"+cp.username:"Member")+": "+c.content;box.append(line)});
   const field=document.createElement("input");field.placeholder="Write a comment...";field.maxLength=1000;
   const send=document.createElement("button");send.textContent="Comment";send.onclick=async()=>{const content=field.value.trim();if(!content)return;send.disabled=true;const {error}=await db.from("reel_comments").insert({reel_id:reel.id,user_id:currentUser.id,content});if(error){note(error.message,"error");send.disabled=false}else{note("Comment added.");loadReels()}};
-  box.append(field,send);card.append(box);area.append(card);
+  box.append(field,send);card.append(box);area.append(card);if(new URLSearchParams(location.search).get("reel")===reel.id){card.scrollIntoView({behavior:"smooth",block:"center"})}
  }
 }
 async function toggleReelReaction(reelId,emoji,already){
@@ -755,7 +756,7 @@ async function uploadStory(){
 let activeStory=null,activeStoryList=[],activeStoryIndex=0,activeStoryProfile=null;
 function showStoryAt(index){if(!activeStoryList.length)return;activeStoryIndex=Math.max(0,Math.min(index,activeStoryList.length-1));activeStory=activeStoryList[activeStoryIndex];const image=$("storyImage"),video=$("storyVideo");video.pause();video.removeAttribute("src");video.hidden=true;if(activeStory.media_type==="video"){image.hidden=true;video.src=activeStory.image_url;video.hidden=false;video.load()}else{image.hidden=false;image.src=activeStory.image_url}const audio=$("storyAudio");audio.pause();audio.currentTime=0;if(activeStory.audio_url){audio.src=activeStory.audio_url;audio.hidden=false;audio.load()}else{audio.removeAttribute("src");audio.hidden=true}const musicLabel=activeStory.audio_title?" · 🎵 "+activeStory.audio_title:"";$("storyCaption").textContent=(activeStoryProfile?.username?"@"+activeStoryProfile.username:"NEW ERA")+" · "+(activeStoryIndex+1)+" of "+activeStoryList.length+" · expires in 24 hours"+musicLabel;const canDelete=String(activeStory.user_id)===String(currentUser.id);$("storyDelete").classList.remove("hidden");$("storyDelete").style.display=canDelete?"block":"none";$("storyPrev").style.display=activeStoryIndex>0?"block":"none";$("storyNext").style.display=activeStoryIndex<activeStoryList.length-1?"block":"none"}
 function openStory(story,profile,storyList){activeStoryProfile=profile||null;activeStoryList=storyList||[story];showStoryAt(activeStoryList.findIndex(x=>x.id===story.id));$("storyViewer").classList.remove("hidden");recordStoryView(story);loadStorySocial(story)}
-function changeStory(direction,event){if(event)event.stopPropagation();showStoryAt(activeStoryIndex+direction)}
+function changeStory(direction,event){if(event)event.stopPropagation();showStoryAt(activeStoryIndex+direction);recordStoryView(activeStory);loadStorySocial(activeStory)}
 function closeStory(event){if(event){event.stopPropagation();if(event.target!==$("storyViewer")&&event.target.tagName!=="BUTTON")return}$("storyViewer").classList.add("hidden");$("storyImage").src="";$("storyImage").hidden=false;const video=$("storyVideo");video.pause();video.removeAttribute("src");video.hidden=true;const audio=$("storyAudio");audio.pause();audio.currentTime=0;audio.removeAttribute("src");audio.hidden=true;activeStory=null;activeStoryList=[];activeStoryIndex=0;activeStoryProfile=null}
 async function loadStorySocial(story){
  const tools=$("storySocialTools");if(!tools)return;tools.replaceChildren();
