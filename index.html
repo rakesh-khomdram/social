@@ -165,6 +165,8 @@ nav button>span{display:block!important;visibility:visible!important;opacity:1!i
 /* NEW ERA direct-message layout */
 .dm-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.dm-heading h2{margin:0}.dm-heading p{margin:4px 0 0}.dm-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr);gap:12px;min-height:520px}.dm-sidebar,.dm-chat{min-width:0;border:1px solid #303030;border-radius:14px;background:#080808;overflow:hidden}.dm-sidebar{padding:10px}.dm-sidebar input{margin:0 0 12px;background:#171717;border-color:#303030}.dm-section-label{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#929292;padding:5px 7px 9px}.dm-conversations{display:flex;flex-direction:column;gap:4px}.dm-chat{display:flex;flex-direction:column;min-height:520px}.dm-chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-bottom:1px solid #292929}.dm-chat-identity{display:flex;align-items:center;gap:10px;min-width:0}.dm-chat-identity small{display:block;color:#999;margin-top:3px}.dm-empty-avatar,.dm-welcome-icon{width:48px;height:48px;border:1px solid #555;border-radius:50%;display:grid;place-items:center;font-size:22px}.dm-message-area{flex:1;min-height:300px;max-height:560px;overflow:auto;padding:14px;background:#050505}.dm-message-area .message{max-width:82%;margin:8px 0;padding:10px 12px;border-radius:18px;background:#242424;color:#fff}.dm-message-area .message.mine{margin-left:auto;background:#fff;color:#000}.dm-message-area .message small{color:inherit;opacity:.65}.dm-composer{padding:10px;border-top:1px solid #292929;background:#0b0b0b}.dm-composer textarea{margin:0;min-height:44px;max-height:120px;resize:vertical;background:#171717;border:1px solid #383838;border-radius:22px;padding:12px 15px}.dm-composer-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.dm-welcome{text-align:center;padding:35px 12px;color:#fff}.dm-welcome-icon{margin:0 auto 12px}.dm-welcome p{font-size:13px;color:#999}
 @media(max-width:600px){.dm-heading{align-items:flex-start}.dm-layout{display:flex;flex-direction:column;min-height:0}.dm-sidebar{padding:9px}.dm-conversations{max-height:220px;overflow:auto}.dm-chat{min-height:430px}.dm-message-area{min-height:250px;max-height:48vh}.dm-composer-actions{align-items:flex-start;flex-direction:column}.dm-composer-actions .row{width:100%}.dm-composer-actions .row button{flex:1}}
+
+.dm-reaction-tools{margin-top:8px}.dm-emoji-button{font-size:13px;padding:6px 10px}emoji-picker{display:block;width:min(100%,320px);height:350px;max-width:100%;margin-top:8px;--border-color:#444;--background:#151515;--category-emoji-padding:8px;--input-border-color:#444;--input-font-color:#fff;--input-placeholder-color:#aaa;--outline-color:#777}
 </style>
 </head>
 <body>
@@ -481,9 +483,18 @@ async function loadMessages(){
   const mine=(reactions||[]).filter(r=>r.message_id===m.id);
   const grouped=new Map();mine.forEach(r=>{const g=grouped.get(r.emoji)||{count:0,mine:false};g.count++;if(r.user_id===currentUser.id)g.mine=true;grouped.set(r.emoji,g)});
   if(grouped.size){const chips=document.createElement("div");chips.className="row";chips.style.gap="5px";chips.style.flexWrap="wrap";grouped.forEach((g,emoji)=>{const chip=document.createElement("button");chip.type="button";chip.className="secondary";chip.style.padding="4px 9px";chip.textContent=emoji+" "+g.count;chip.onclick=()=>toggleMessageReaction(m.id,emoji,g.mine);chips.append(chip)});d.append(chips)}
-  const picker=document.createElement("div");picker.className="row";picker.style.gap="4px";picker.style.flexWrap="wrap";
-  ["❤️","😂","😍","👍","😮","😢","🔥"].forEach(emoji=>{const b=document.createElement("button");b.type="button";b.className="secondary";b.style.padding="4px 7px";b.textContent=emoji;b.title="React with "+emoji;b.onclick=()=>toggleMessageReaction(m.id,emoji,mine.some(r=>r.user_id===currentUser.id&&r.emoji===emoji));picker.append(b)});
-  d.append(picker);area.append(d);
+  const pickerBar=document.createElement("div");pickerBar.className="dm-reaction-tools";
+  const pickerButton=document.createElement("button");pickerButton.type="button";pickerButton.className="secondary dm-emoji-button";pickerButton.textContent="😊 Add reaction";pickerButton.onclick=async()=>{
+   try{
+    if(!customElements.get("emoji-picker"))await import("https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js");
+    const existing=pickerBar.querySelector("emoji-picker");
+    if(existing){existing.remove();pickerButton.textContent="😊 Add reaction";return}
+    const emojiPicker=document.createElement("emoji-picker");emojiPicker.setAttribute("locale","en");
+    emojiPicker.addEventListener("emoji-click",event=>{const emoji=event.detail.unicode;toggleMessageReaction(m.id,emoji,mine.some(r=>r.user_id===currentUser.id&&r.emoji===emoji));emojiPicker.remove();pickerButton.textContent="😊 Add reaction"});
+    pickerBar.append(emojiPicker);pickerButton.textContent="✕ Close emoji picker";
+   }catch(error){note("Emoji picker could not load. Check your internet connection and try again.","error")}
+  };
+  pickerBar.append(pickerButton);d.append(pickerBar);area.append(d);
  }
  refreshUnreadMessages();
 }
