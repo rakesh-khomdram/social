@@ -1,10 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
-  <title id="title">NEW ERA</title>
-  <desc id="desc">Elegant white serif NE monogram crossed by a diagonal line inside a broken circular outline, with NEW ERA lettering below, on a charcoal background.</desc>
-  <rect width="512" height="512" rx="92" fill="#211f20"/>
-  <path d="M337 91 A174 174 0 0 0 93 337 M175 421 A174 174 0 0 0 421 175" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
-  <text x="133" y="300" fill="#fff" font-family="Georgia, 'Times New Roman', serif" font-size="202" font-weight="bold" letter-spacing="-20">N</text>
-  <text x="235" y="373" fill="#fff" font-family="Georgia, 'Times New Roman', serif" font-size="202" font-weight="bold" letter-spacing="-18">E</text>
-  <path d="M166 382 385 163" fill="none" stroke="#fff" stroke-width="3"/>
-  <text x="256" y="472" fill="#fff" font-family="Georgia, 'Times New Roman', serif" font-size="25" letter-spacing="13" text-anchor="middle">NEW ERA</text>
+<title id="title">NEW ERA</title>
+<desc id="desc">Fashion-style overlapping serif N and E monogram with a diagonal slash and broken circular outline, inspired by the supplied reference.</desc>
+<rect width="512" height="512" rx="0" fill="#211f20"/>
+<g fill="none" stroke="#f7f5f4" stroke-width="3.2" stroke-linecap="square">
+  <path d="M337 91 A174 174 0 0 0 93 337"/>
+  <path d="M175 421 A174 174 0 0 0 421 175"/>
+</g>
+<!-- Custom high-contrast serif N -->
+<g fill="#f7f5f4">
+  <path d="M128 151H195V158H180C171 158 168 163 168 174V307C168 318 171 323 180 323H195V330H126V323H139C148 323 151 318 151 307V173C151 163 147 158 138 158H128Z"/>
+  <path d="M164 151H218L338 276L310 301Z"/>
+  <path d="M318 274V172C318 163 314 158 305 158H291V151H358V158H345C336 158 332 163 332 173V286Z" opacity="0"/>
+</g>
+<!-- Custom serif E, set lower and to the right -->
+<g fill="#f7f5f4">
+  <path d="M265 300V282H280C290 282 295 276 295 265V251H302V320H295V310C295 303 290 300 280 300Z"/>
+  <path d="M266 300H351V314H266Z"/>
+  <path d="M266 300V363H351V379H250V363H260V300Z"/>
+  <path d="M266 363H340V379H266Z"/>
+  <path d="M266 330H326V345H266Z"/>
+  <path d="M340 363H352V379H340Z"/>
+</g>
+<!-- Diagonal dividing stroke -->
+<path d="M166 382L385 163" fill="none" stroke="#f7f5f4" stroke-width="2.5"/>
+<text x="256" y="472" fill="#f7f5f4" font-family="Georgia, 'Times New Roman', serif" font-size="24" font-weight="400" letter-spacing="15" text-anchor="middle">NEW ERA</text>
 </svg>
