@@ -773,9 +773,14 @@ function closeStory(event){if(event){event.stopPropagation();if(event.target!==$
 async function loadStorySocial(story){
  const tools=$("storySocialTools");if(!tools)return;tools.replaceChildren();
  if(String(story.user_id)===String(currentUser.id)){
-  const {count,error}=await db.from("story_views").select("id",{count:"exact",head:true}).eq("story_id",story.id);
-  if(!error)$("storyCaption").textContent+=" · 👁 "+(count||0)+" views";
-  const label=document.createElement("small");label.textContent="Your story views";tools.append(label);return;
+  const {data:views,error}=await db.from("story_views").select("viewer_id,viewed_at").eq("story_id",story.id).order("viewed_at",{ascending:false});
+  if(!error)$("storyCaption").textContent+=" · 👁 "+(views||[]).length+" views";
+  const label=document.createElement("small");label.textContent="People who viewed your story";tools.append(label);
+  const ids=[...new Set((views||[]).map(v=>v.viewer_id))];
+  if(ids.length){const {data:profiles}=await db.from("profiles").select("id,username,full_name").in("id",ids);(views||[]).forEach(v=>{const p=(profiles||[]).find(x=>x.id===v.viewer_id);const name=document.createElement("small");name.textContent="@"+(p?.username||p?.full_name||"member");tools.append(name)})}
+  const {data:reactions}=await db.from("story_reactions").select("user_id,emoji").eq("story_id",story.id);
+  if(reactions?.length){const summary=document.createElement("small");summary.textContent="Reactions: "+reactions.map(x=>x.emoji).join(" ");tools.append(summary)}
+  return;
  }
  const label=document.createElement("small");label.textContent="React to this story:";tools.append(label);
  ["❤️","😂","😍","😮","👏","🔥"].forEach(emoji=>{const b=document.createElement("button");b.type="button";b.className="secondary";b.style.padding="7px 10px";b.textContent=emoji;b.onclick=()=>reactToStory(story,emoji);tools.append(b)});
