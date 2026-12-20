@@ -98,7 +98,7 @@ h3{font-size:17px}
 <button onclick="showTab('home')">🏠 Feed</button><button onclick="showTab('create')">✏️ Create</button><button onclick="showTab('profile')">👤 Profile</button><button onclick="showTab('people')">🔎 People</button><button onclick="showTab('inbox')">💬 Messages</button><button onclick="showTab('alerts')">🔔 Alerts</button>
 </nav>
 <section id="home" class="tab card"><h2>🌍 Community Feed</h2><div class="story-strip" id="storyStrip"><div class="story-tile"><div class="story-add">+</div><span>Your story</span></div></div><div id="feed">Loading posts...</div></section>
-<div id="storyViewer" class="story-viewer hidden" onclick="closeStory(event)"><button onclick="closeStory(event)">Close ✕</button><img id="storyImage" alt="Story"><div id="storyCaption" class="story-caption"></div></div>
+<div id="storyViewer" class="story-viewer hidden" onclick="closeStory(event)"><button onclick="closeStory(event)">Close ✕</button><button id="storyDelete" class="danger hidden" onclick="deleteStory(event)" style="position:absolute;bottom:24px;right:18px;top:auto">Delete my story</button><img id="storyImage" alt="Story"><div id="storyCaption" class="story-caption"></div></div>
 <input id="storyFile" type="file" accept="image/*" class="hidden" onchange="uploadStory()">
 <section id="create" class="tab card hidden"><h2>Create a post</h2><textarea id="postText" rows="3" maxlength="2000" placeholder="Share something with the world..."></textarea><label><b>📷 Choose a photo</b></label><input id="postPhoto" type="file" accept="image/*"><p class="muted">Text, photo, or both. Maximum photo size: 5 MB.</p><button id="publishBtn" onclick="publishPost()">Publish Post</button></section>
 <section id="profile" class="tab card hidden">
@@ -165,8 +165,10 @@ async function uploadStory(){
  const file=$("storyFile").files[0];if(!file)return;
  try{const image_url=await uploadFile("post-images",file);const expires_at=new Date(Date.now()+24*60*60*1000).toISOString();const {error}=await db.from("stories").insert({user_id:currentUser.id,image_url,expires_at});if(error)throw error;note("Your story is live for 24 hours! 💙");loadStories()}catch(e){note(e.message,"error")}finally{$("storyFile").value=""}
 }
-function openStory(story,profile){$("storyImage").src=story.image_url;$("storyCaption").textContent=(profile?.username?"@"+profile.username:"NEW ERA")+" · expires in 24 hours";$("storyViewer").classList.remove("hidden")}
-function closeStory(event){if(event){event.stopPropagation();if(event.target!==$("storyViewer")&&event.target.tagName!=="BUTTON")return} $("storyViewer").classList.add("hidden");$("storyImage").src=""}
+let activeStory=null;
+function openStory(story,profile){activeStory=story;$("storyImage").src=story.image_url;$("storyCaption").textContent=(profile?.username?"@"+profile.username:"NEW ERA")+" · expires in 24 hours";$("storyDelete").classList.toggle("hidden",story.user_id!==currentUser.id);$("storyViewer").classList.remove("hidden")}
+function closeStory(event){if(event){event.stopPropagation();if(event.target!==$("storyViewer")&&event.target.tagName!=="BUTTON")return} $("storyViewer").classList.add("hidden");$("storyImage").src="";activeStory=null}
+async function deleteStory(event){if(event)event.stopPropagation();if(!activeStory||activeStory.user_id!==currentUser.id)return;if(!confirm("Delete your story?"))return;const id=activeStory.id;const {error}=await db.from("stories").delete().eq("id",id).eq("user_id",currentUser.id);if(error)return note(error.message,"error");closeStory();note("Your story was deleted.");loadStories()}
 
 db.auth.onAuthStateChange((event,session)=>{if(session?.user)showApp(session.user);else showAuth()});
 db.auth.getSession().then(({data,error})=>{if(error)note(error.message,"error");else if(data.session)showApp(data.session.user);else showAuth()});
