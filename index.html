@@ -196,7 +196,7 @@ body:not(.dark-theme) .dm-message-area .message small{color:inherit}
 body:not(.dark-theme) .dm-welcome{color:var(--ink)}
 body:not(.dark-theme) .dm-empty-avatar,body:not(.dark-theme) .dm-welcome-icon{border-color:var(--line)}
 body:not(.dark-theme) emoji-picker{--border-color:#dce5f5;--background:#fff;--input-border-color:#dce5f5;--input-font-color:#17213a;--input-placeholder-color:#71809a;--outline-color:#0866ff}
-body:not(.dark-theme) .story-music-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px}body:not(.dark-theme) .story-music-tools small{flex:1;min-width:180px}#storyAudio{position:absolute;z-index:3;bottom:72px;left:50%;transform:translateX(-50%);width:min(86%,340px)}body.dark-theme #storyAudio{filter:invert(1) hue-rotate(180deg)}
+body:not(.dark-theme) .story-music-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px}body:not(.dark-theme) .story-music-tools small{flex:1;min-width:180px}#storyVideo{max-width:min(90vw,430px);max-height:72vh;border-radius:14px;background:#000}body:not(.dark-theme) #storyVideo{background:#000}#storyAudio{position:absolute;z-index:3;bottom:72px;left:50%;transform:translateX(-50%);width:min(86%,340px)}body.dark-theme #storyAudio{filter:invert(1) hue-rotate(180deg)}
 </style>
 </head>
 <body>
@@ -225,8 +225,8 @@ body:not(.dark-theme) .story-music-tools{display:flex;align-items:center;gap:8px
 
 </nav>
 <section id="home" class="tab card"><div class="row"><h2>🌍 Community Feed</h2><button class="secondary" type="button" onclick="showTab('explore')">Discover the World</button></div><div class="story-strip" id="storyStrip"><div class="story-tile"><div class="story-add">+</div><span>Your story</span></div></div><div class="story-music-tools"><button type="button" class="secondary" onclick="$('storyMusicFile').click()">🎵 Add music to next story</button><small id="storyMusicName" class="muted">Choose your own audio first, then choose a story photo. Use music you own or have permission to share.</small></div><div class="card"><h3>Create a post</h3><textarea id="postText" rows="3" maxlength="2000" placeholder="Share something with the world..."></textarea><label><b>📷 Choose a photo</b></label><input id="postPhoto" type="file" accept="image/*"><p class="muted">Text, photo, or both. Maximum photo size: 5 MB.</p><button id="publishBtn" onclick="publishPost()">Publish Post</button></div><input id="feedSearch" type="search" placeholder="Search posts..." oninput="filterFeedPosts()"><div id="feed">Loading posts...</div></section>
-<div id="storyViewer" class="story-viewer hidden" onclick="closeStory(event)"><button onclick="closeStory(event)" style="top:24px;right:18px">Close ✕</button><button id="storyPrev" onclick="changeStory(-1,event)" aria-label="Previous story" style="top:50%;left:14px;right:auto">‹</button><button id="storyNext" onclick="changeStory(1,event)" aria-label="Next story" style="top:50%;right:14px">›</button><button id="storyDelete" class="danger hidden" onclick="deleteStory(event)" style="position:absolute;bottom:24px;right:18px;top:auto">Delete my story</button><img id="storyImage" alt="Story"><audio id="storyAudio" controls hidden aria-label="Story music"></audio><div id="storyCaption" class="story-caption"></div></div>
-<input id="storyFile" type="file" accept="image/*" class="hidden" onchange="uploadStory()"><input id="storyMusicFile" type="file" accept="audio/*" class="hidden" onchange="showStoryMusicName()">
+<div id="storyViewer" class="story-viewer hidden" onclick="closeStory(event)"><button onclick="closeStory(event)" style="top:24px;right:18px">Close ✕</button><button id="storyPrev" onclick="changeStory(-1,event)" aria-label="Previous story" style="top:50%;left:14px;right:auto">‹</button><button id="storyNext" onclick="changeStory(1,event)" aria-label="Next story" style="top:50%;right:14px">›</button><button id="storyDelete" class="danger hidden" onclick="deleteStory(event)" style="position:absolute;bottom:24px;right:18px;top:auto">Delete my story</button><img id="storyImage" alt="Story"><video id="storyVideo" controls playsinline preload="metadata" hidden></video><audio id="storyAudio" controls hidden aria-label="Story music"></audio><div id="storyCaption" class="story-caption"></div></div>
+<input id="storyFile" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" class="hidden" onchange="uploadStory()"><input id="storyMusicFile" type="file" accept="audio/*" class="hidden" onchange="showStoryMusicName()">
 <section id="reels" class="tab card hidden"><h2>▶ NEW ERA Reels</h2><p class="muted">Short videos up to 60 seconds. Maximum file size: 50 MB.</p><div class="card"><h3>Create a Reel</h3><textarea id="reelCaption" rows="2" maxlength="500" placeholder="Write a caption..."></textarea><label><b>Choose a video</b></label><input id="reelVideo" type="file" accept="video/mp4,video/quicktime,video/webm"><button id="uploadReelBtn" onclick="uploadReel()">Share Reel</button></div><div id="reelsFeed">Loading Reels...</div></section>
 
 <section id="profile" class="tab card hidden">
@@ -679,7 +679,7 @@ async function loadStories(){
  const add=document.createElement("div");add.className="story-tile";
  const plus=document.createElement("button");plus.className="story-add";plus.textContent="+";plus.title="Add a story";plus.onclick=()=>$("storyFile").click();
  const label=document.createElement("span");label.textContent="Your story";add.append(plus,label);strip.append(add);
- const {data:stories,error}=await db.from("stories").select("id,user_id,image_url,audio_url,audio_title,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(60);
+ const {data:stories,error}=await db.from("stories").select("id,user_id,image_url,media_type,audio_url,audio_title,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(60);
  if(error){const msg=document.createElement("div");msg.className="muted";msg.textContent=error.message.includes("stories")?"Stories setup is being prepared.":"Stories: "+error.message;strip.append(msg);return}
  if(!stories?.length)return;
  const ids=[...new Set(stories.map(s=>s.user_id))];
@@ -702,19 +702,29 @@ async function uploadStory(){
    if(audioError)throw audioError;
    audio_url=db.storage.from("post-images").getPublicUrl(audioPath).data.publicUrl;
   }
-  const image_url=await uploadFile("post-images",file);
+  let image_url="",media_type="image";
+  if(file.type.startsWith("image/")){
+   image_url=await uploadFile("post-images",file);
+  }else if(["video/mp4","video/quicktime","video/webm"].includes(file.type)){
+   if(file.size>50*1024*1024)throw Error("Story video must be 50 MB or smaller.");
+   const probeUrl=URL.createObjectURL(file),probe=document.createElement("video");probe.preload="metadata";probe.src=probeUrl;
+   try{await new Promise((resolve,reject)=>{probe.onloadedmetadata=resolve;probe.onerror=()=>reject(Error("This story video could not be opened."))});if(!Number.isFinite(probe.duration)||probe.duration>60)throw Error("Story videos must be 60 seconds or shorter.")}finally{URL.revokeObjectURL(probeUrl)}
+   const path=currentUser.id+"/stories/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+   const {error:videoError}=await db.storage.from("reels").upload(path,file,{upsert:false,contentType:file.type});if(videoError)throw videoError;
+   image_url=db.storage.from("reels").getPublicUrl(path).data.publicUrl;media_type="video";
+  }else throw Error("Choose an image or an MP4, MOV or WebM video.");
   const expires_at=new Date(Date.now()+24*60*60*1000).toISOString();
-  const {error}=await db.from("stories").insert({user_id:currentUser.id,image_url,expires_at,audio_url,audio_title:musicFile?.name||null});
+  const {error}=await db.from("stories").insert({user_id:currentUser.id,image_url,media_type,expires_at,audio_url,audio_title:musicFile?.name||null});
   if(error)throw error;
   note(audio_url?"Your story with music is live for 24 hours! 💙":"Your story is live for 24 hours! 💙");loadStories();
  }catch(e){if(audioPath)await db.storage.from("post-images").remove([audioPath]);note(e.message,"error")}
  finally{$("storyFile").value="";$("storyMusicFile").value="";showStoryMusicName()}
 }
 let activeStory=null,activeStoryList=[],activeStoryIndex=0,activeStoryProfile=null;
-function showStoryAt(index){if(!activeStoryList.length)return;activeStoryIndex=Math.max(0,Math.min(index,activeStoryList.length-1));activeStory=activeStoryList[activeStoryIndex];$("storyImage").src=activeStory.image_url;const audio=$("storyAudio");audio.pause();audio.currentTime=0;if(activeStory.audio_url){audio.src=activeStory.audio_url;audio.hidden=false;audio.load()}else{audio.removeAttribute("src");audio.hidden=true}const musicLabel=activeStory.audio_title?" · 🎵 "+activeStory.audio_title:"";$("storyCaption").textContent=(activeStoryProfile?.username?"@"+activeStoryProfile.username:"NEW ERA")+" · "+(activeStoryIndex+1)+" of "+activeStoryList.length+" · expires in 24 hours"+musicLabel;const canDelete=String(activeStory.user_id)===String(currentUser.id);$("storyDelete").classList.remove("hidden");$("storyDelete").style.display=canDelete?"block":"none";$("storyPrev").style.display=activeStoryIndex>0?"block":"none";$("storyNext").style.display=activeStoryIndex<activeStoryList.length-1?"block":"none"}
+function showStoryAt(index){if(!activeStoryList.length)return;activeStoryIndex=Math.max(0,Math.min(index,activeStoryList.length-1));activeStory=activeStoryList[activeStoryIndex];const image=$("storyImage"),video=$("storyVideo");video.pause();video.removeAttribute("src");video.hidden=true;if(activeStory.media_type==="video"){image.hidden=true;video.src=activeStory.image_url;video.hidden=false;video.load()}else{image.hidden=false;image.src=activeStory.image_url}const audio=$("storyAudio");audio.pause();audio.currentTime=0;if(activeStory.audio_url){audio.src=activeStory.audio_url;audio.hidden=false;audio.load()}else{audio.removeAttribute("src");audio.hidden=true}const musicLabel=activeStory.audio_title?" · 🎵 "+activeStory.audio_title:"";$("storyCaption").textContent=(activeStoryProfile?.username?"@"+activeStoryProfile.username:"NEW ERA")+" · "+(activeStoryIndex+1)+" of "+activeStoryList.length+" · expires in 24 hours"+musicLabel;const canDelete=String(activeStory.user_id)===String(currentUser.id);$("storyDelete").classList.remove("hidden");$("storyDelete").style.display=canDelete?"block":"none";$("storyPrev").style.display=activeStoryIndex>0?"block":"none";$("storyNext").style.display=activeStoryIndex<activeStoryList.length-1?"block":"none"}
 function openStory(story,profile,storyList){activeStoryProfile=profile||null;activeStoryList=storyList||[story];showStoryAt(activeStoryList.findIndex(x=>x.id===story.id));$("storyViewer").classList.remove("hidden")}
 function changeStory(direction,event){if(event)event.stopPropagation();showStoryAt(activeStoryIndex+direction)}
-function closeStory(event){if(event){event.stopPropagation();if(event.target!==$("storyViewer")&&event.target.tagName!=="BUTTON")return}$("storyViewer").classList.add("hidden");$("storyImage").src="";const audio=$("storyAudio");audio.pause();audio.currentTime=0;audio.removeAttribute("src");audio.hidden=true;activeStory=null;activeStoryList=[];activeStoryIndex=0;activeStoryProfile=null}
+function closeStory(event){if(event){event.stopPropagation();if(event.target!==$("storyViewer")&&event.target.tagName!=="BUTTON")return}$("storyViewer").classList.add("hidden");$("storyImage").src="";$("storyImage").hidden=false;const video=$("storyVideo");video.pause();video.removeAttribute("src");video.hidden=true;const audio=$("storyAudio");audio.pause();audio.currentTime=0;audio.removeAttribute("src");audio.hidden=true;activeStory=null;activeStoryList=[];activeStoryIndex=0;activeStoryProfile=null}
 async function deleteStory(event){if(event)event.stopPropagation();if(!activeStory||String(activeStory.user_id)!==String(currentUser.id))return;if(!confirm("Delete your story?"))return;const id=activeStory.id;const {error}=await db.from("stories").delete().eq("id",id).eq("user_id",currentUser.id);if(error)return note(error.message,"error");activeStoryList=activeStoryList.filter(x=>x.id!==id);if(activeStoryList.length){showStoryAt(Math.min(activeStoryIndex,activeStoryList.length-1));note("Your story was deleted.")}else{closeStory();note("Your story was deleted.")}loadStories()}
 
 
