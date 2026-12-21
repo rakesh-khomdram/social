@@ -258,12 +258,12 @@ body:not(.dark-theme) nav button #messageBadge{border-color:#fff}
 <h2>My Profile</h2><div class="profileline"><img id="avatarPreview" class="avatar" alt="Profile picture"><div><b id="myName">Member</b><div id="myHandle" class="muted"></div></div></div>
 <label>Change profile picture</label><input id="avatarFile" type="file" accept="image/*"><button onclick="uploadAvatar()">Upload picture</button>
 <textarea id="bio" rows="2" maxlength="300" placeholder="Write something about yourself"></textarea><button onclick="saveBio()">Save profile</button>
-<button class="secondary" onclick="showTab('savedPosts')">🔖 Saved posts</button><button class="secondary" onclick="showTab('savedReels')">🎬 Saved Reels</button><button class="secondary" onclick="showTab('settings')">⚙️ Settings</button>
+<button class="secondary" onclick="showTab('settings')">⚙️ Settings</button>
 <div class="row"><div><b id="followerCount">0</b><small> Followers</small></div><div><b id="followingCount">0</b><small> Following</small></div></div>
 <h3>Story Highlights</h3><div id="myHighlights" class="story-strip"></div><h3>📸 My Photo Gallery</h3><div id="myGallery" class="grid"></div>
 </section>
-<section id="savedReels" class="tab card hidden"><div class="row"><button class="secondary" onclick="showTab('profile')">‹ Back to profile</button><h2>🎬 Saved Reels</h2></div><p class="muted">Only you can see the Reels you save.</p><div id="savedReelsFeed">Loading saved Reels...</div></section>
-<section id="savedPosts" class="tab card hidden"><div class="row"><button class="secondary" onclick="showTab('profile')">‹ Back to profile</button><h2>🔖 Saved posts</h2></div><p class="muted">Only you can see the posts you save.</p><div id="savedPostsFeed">Loading saved posts...</div></section>
+<section id="savedReels" class="tab card hidden"><div class="row"><button class="secondary" onclick="showTab('settings')">‹ Back to settings</button><h2>🎬 Saved Reels</h2></div><p class="muted">Only you can see the Reels you save.</p><div id="savedReelsFeed">Loading saved Reels...</div></section>
+<section id="savedPosts" class="tab card hidden"><div class="row"><button class="secondary" onclick="showTab('settings')">‹ Back to settings</button><h2>🔖 Saved posts</h2></div><p class="muted">Only you can see the posts you save.</p><div id="savedPostsFeed">Loading saved posts...</div></section>
 <section id="storyArchive" class="tab card hidden"><div class="row"><button class="secondary" onclick="showTab('settings')">‹ Back to settings</button><h2>🗂️ Story Archive</h2></div><p class="muted">Only you can see your expired stories. Stories stay here until you delete them.</p><div id="storyArchiveFeed">Loading your archive...</div></section>
 <section id="settings" class="tab card hidden settings-page">
 <div class="settings-head"><button class="secondary" onclick="showTab('profile')">‹ Back</button><h2>Settings and activity</h2><p class="muted">Manage your account, privacy and experience on NEW ERA.</p></div>
