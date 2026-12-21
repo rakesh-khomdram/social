@@ -289,7 +289,7 @@ body:not(.dark-theme) nav button #messageBadge{border-color:#fff}
 <label class="settings-toggle"><input id="prefMessages" type="checkbox" style="width:auto" onchange="saveSettingsPreferences()"> Message activity</label>
 <p class="muted">These preferences filter the Notifications page on this device. They do not control phone push notifications or email.</p>
 </div></details>
-<details><summary>Appearance</summary><div class="settings-inner"><label class="settings-toggle"><input id="prefDarkMode" type="checkbox" style="width:auto" onchange="saveSettingsPreferences()"> Dark mode</label><p class="muted">Applies to NEW ERA on this device.</p></div></details>
+<div class="settings-inner" style="padding:12px 0"><label class="settings-toggle" style="display:flex;align-items:center;gap:12px"><input id="prefDarkMode" type="checkbox" style="width:20px;height:20px;flex:0 0 20px" onchange="saveSettingsPreferences()"> <span><strong>Dark mode</strong><small style="display:block;font-weight:400;margin-top:4px">Switch NEW ERA between the white and dark themes on this device.</small></span></label></div>
 </div>
 <div class="settings-group"><h3>Your information and permissions</h3>
 <details><summary>Download your information</summary><div class="settings-inner"><p>Download a copy of your NEW ERA profile, posts, Reels, follows and notifications as a JSON file.</p><button class="secondary" onclick="downloadMyData()">Download your information</button></div></details>
