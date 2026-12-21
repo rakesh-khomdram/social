@@ -601,7 +601,35 @@ async function loadGroupMessages(){
  ]);
  area.replaceChildren();
  if(!messages?.length){area.textContent="No messages yet. Say hello to your group!";return}
- messages.forEach(m=>{const box=document.createElement("div");box.className="message "+(m.sender_id===currentUser.id?"mine":"");const p=(profiles||[]).find(x=>x.id===m.sender_id);const who=document.createElement("b");who.textContent=m.sender_id===currentUser.id?"You":"@"+(p?.username||"member");const body=document.createElement("div");body.textContent=m.content;const stamp=document.createElement("small");stamp.textContent=new Date(m.created_at).toLocaleString();box.append(who,body,stamp);const chips=document.createElement("div");chips.className="row";chips.style.flexWrap="wrap";const own=(reactions||[]).filter(x=>x.message_id===m.id);["❤️","😂","👍","🔥"].forEach(emoji=>{const count=own.filter(x=>x.emoji===emoji).length;if(count||emoji==="❤️"||emoji==="😂"){const b=document.createElement("button");b.className="secondary";b.style.padding="3px 7px";b.textContent=emoji+(count?" "+count:"");b.onclick=()=>toggleGroupMessageReaction(m.id,emoji,own.some(x=>x.user_id===currentUser.id&&x.emoji===emoji));chips.append(b)}});box.append(chips);area.append(box)});
+ for(const m of messages){
+  const box=document.createElement("div");box.className="message "+(m.sender_id===currentUser.id?"mine":"");
+  const p=(profiles||[]).find(x=>x.id===m.sender_id);
+  const who=document.createElement("b");who.textContent=m.sender_id===currentUser.id?"You":"@"+(p?.username||"member");
+  const body=document.createElement("div");body.textContent=m.content;
+  const stamp=document.createElement("small");stamp.textContent=new Date(m.created_at).toLocaleString();
+  box.append(who,body,stamp);
+  const own=(reactions||[]).filter(x=>x.message_id===m.id);
+  const grouped=new Map();
+  own.forEach(x=>{const g=grouped.get(x.emoji)||{count:0,mine:false};g.count++;if(x.user_id===currentUser.id)g.mine=true;grouped.set(x.emoji,g)});
+  if(grouped.size){
+   const chips=document.createElement("div");chips.className="row";chips.style.flexWrap="wrap";chips.style.gap="5px";
+   grouped.forEach((g,emoji)=>{const b=document.createElement("button");b.type="button";b.className="secondary";b.style.padding="4px 9px";b.textContent=emoji+" "+g.count;b.onclick=()=>toggleGroupMessageReaction(m.id,emoji,g.mine);chips.append(b)});
+   box.append(chips);
+  }
+  const tools=document.createElement("div");tools.className="dm-reaction-tools";
+  const add=document.createElement("button");add.type="button";add.className="secondary dm-emoji-button";add.textContent="😊 Add reaction";
+  add.onclick=async()=>{
+   try{
+    if(!customElements.get("emoji-picker"))await import("https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js");
+    const existing=tools.querySelector("emoji-picker");
+    if(existing){existing.remove();add.textContent="😊 Add reaction";return}
+    const picker=document.createElement("emoji-picker");picker.setAttribute("locale","en");
+    picker.addEventListener("emoji-click",event=>{const emoji=event.detail.unicode;toggleGroupMessageReaction(m.id,emoji,own.some(x=>x.user_id===currentUser.id&&x.emoji===emoji));picker.remove();add.textContent="😊 Add reaction"});
+    tools.append(picker);add.textContent="✕ Close emoji picker";
+   }catch(error){note("Emoji picker could not load. Check your internet connection and try again.","error")}
+  };
+  tools.append(add);box.append(tools);area.append(box);
+ }
  area.scrollTop=area.scrollHeight;
 }
 async function sendGroupMessage(){
